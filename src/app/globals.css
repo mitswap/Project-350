@@ -129,7 +129,8 @@
 
 /* Only transform and opacity ever animate. */
 @utility motion-ui {
-  transition: transform var(--duration-fast) var(--ease-ui),
+  transition:
+    transform var(--duration-fast) var(--ease-ui),
     opacity var(--duration-fast) var(--ease-ui);
 }
 
