@@ -38,6 +38,15 @@ export function testUsers() {
       created.push(data.user.id);
       return { id: data.user.id, email, password };
     },
+    /** Also delete a user who signed up through the app. */
+    async adopt(email: string) {
+      const { data, error } = await admin.auth.admin.listUsers({
+        perPage: 1000,
+      });
+      if (error) throw error;
+      const user = data.users.find((candidate) => candidate.email === email);
+      if (user) created.push(user.id);
+    },
     async cleanUp() {
       for (const id of created) {
         const { data } = await admin.auth.admin.getUserById(id);

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { assertSafeBundle } from "./tests/support/bundle";
 import {
   assertSafeTestTarget,
   loadLocalEnv,
@@ -9,6 +10,8 @@ assertSafeTestTarget(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.DEV_SUPABASE_PROJECT_REF,
 );
+
+assertSafeBundle();
 
 const PORT = 3100;
 const DEV_PORT = 3101;

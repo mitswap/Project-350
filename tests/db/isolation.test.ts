@@ -148,7 +148,8 @@ describe("strangers and other people's rows, in every table", () => {
         if (removed.data?.length) leaks.push(`${table}: delete`);
 
         // Pretend to be the victim. "search" is a generated column.
-        const { search: _search, ...copy } = before[0] ?? {};
+        const copy = { ...before[0] };
+        delete copy.search;
         const forged = "id" in copy ? { ...copy, id: randomUUID() } : copy;
         const added = await from(client, table).insert(forged as never);
         if (added.error?.code !== DENIED) {

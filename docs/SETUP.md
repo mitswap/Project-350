@@ -71,3 +71,50 @@ Never paste keys or passwords into the chat.
    `"status":"ok"` once GitHub Actions has migrated production.
 
 The AI keys are not needed until Phase 3.
+
+## 5. Login (Phase 2)
+
+Do steps 1 and 2 in **both** Supabase projects.
+
+### Email and password
+
+1. Authentication > Sign In / Providers > Email: keep it enabled, turn
+   **Confirm email off**, set the minimum password length to 8, and save.
+2. Authentication > URL Configuration:
+
+   | Project       | Site URL                    | Redirect URLs                                                                  |
+   | ------------- | --------------------------- | ------------------------------------------------------------------------------ |
+   | easyprep-dev  | `http://localhost:3000`     | `http://localhost:3000/**` and `https://*-<your Vercel account>.vercel.app/**` |
+   | easyprep-prod | the live address of the app | `<live address>/auth/callback**`                                               |
+
+### Google
+
+1. Open <https://console.cloud.google.com>, create a project and do **not** add billing.
+2. Open **Google Auth Platform**. Fill in Branding (app name, your email). Under
+   Audience choose **External**, then **Publish app**; otherwise only listed test
+   users can log in. The basic email and profile scopes need no review.
+3. Clients > Create client > **Web application**.
+   - Authorized JavaScript origins: the live address and `http://localhost:3000`.
+   - Authorized redirect URIs: the callback address that each Supabase project
+     shows under Authentication > Sign In / Providers > Google. Add both.
+4. In that Google screen of each Supabase project, turn Google on, paste the
+   client ID and secret, and save. They go nowhere else: not in `.env.local`, not
+   in Vercel.
+
+The app shows "Continue with Google" within a few minutes, without a new deployment.
+
+### Forgot password (optional)
+
+It needs an email service. For example, Brevo has a free plan without a card:
+
+1. Create an account, verify a sender address and create an SMTP key.
+2. Supabase > Authentication > Emails > SMTP Settings: enter that host, port, user,
+   key and sender.
+3. Set `PASSWORD_RESET_EMAIL=on` in Vercel and redeploy. "Forgot password" then
+   appears on the login page.
+
+## 6. Demo users in easyprep-dev (optional)
+
+Put a password of your choice in `.env.local` as `SEED_PASSWORD`, then run
+`npm run seed`. It creates `teacher@easyprep.example` and
+`student@easyprep.example` with one small class. Running it again resets them.

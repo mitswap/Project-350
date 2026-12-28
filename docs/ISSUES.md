@@ -2,6 +2,30 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 13. The device's timezone was lost at sign-up (Phase 2, fixed)
+
+- **Symptom:** the browser test found "UTC" on the profile page instead of
+  "Asia/Dhaka" after a first attempt with a mistake in the form.
+- **Cause:** an effect wrote the timezone into a hidden input. For hidden inputs
+  the value is the attribute, so the next render put the default back.
+- **Fix:** React now holds the value (`useSyncExternalStore`).
+- **Test:** "a student sets up, edits and leaves".
+
+## 12. A password account could be waiting for the owner of its email (Phase 2, fixed)
+
+- **Symptom:** found while planning. With email confirmation off, somebody could
+  register another person's address. That person's Google login would be linked to
+  the same account, whose password the first person knows.
+- **Fix:** the first Google login replaces the password and ends all sessions.
+- **Test:** `tests/db/google.test.ts`. What remains is in `DATABASE.md`.
+
+## 11. Browser tests timed out on a busy computer (Phase 2, explained)
+
+- **Symptom:** `npm run verify` failed 6 browser tests with 30 second timeouts.
+  Run alone, the same 48 tests passed.
+- **Cause:** other heavy commands were running on this 8 GB laptop.
+- **Fix:** none in the code. Run `verify` with nothing else heavy open.
+
 ## 10. A paused 3D hero went blank after a resize (Phase 1, fixed)
 
 - **Symptom:** found in review. Pausing, then rotating the phone, emptied the hero.
