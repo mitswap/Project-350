@@ -1,5 +1,22 @@
 # Progress
 
+## Phase 1: Design system and landing page. IN PROGRESS
+
+### Plan
+
+- **Files:** tokens in `globals.css`, components in `src/components`, landing page,
+  development-only `/styleguide`, 404 and error pages, icons, social image,
+  robots and sitemap.
+- **Database:** no changes.
+- **Scoring:** the demo runs the real Part 5.2 function (`src/lib/topic-score.ts`),
+  so it is written and tested now. Phase 4 reuses it.
+- **Tests:** scoring fixture, contrast of every token pair, landing page at 360, 768
+  and 1440 px, both themes with axe, 3D on, WebGL off, reduced motion, 3D code
+  absent from the first load, styleguide against the dev server.
+- **Risks:** the cost of 3D on phones; text contrast on glass; accounts do not
+  exist until Phase 2, so the page must not offer a sign-up button.
+- **Owner:** nothing to set up.
+
 ## Phase 0: Foundation, CI/CD and a live link. COMPLETE (2026-12-28)
 
 ### Plan
@@ -36,7 +53,3 @@ Seven findings, no critical or high ones. Six are fixed; see `ISSUES.md` 2 to 4
 for the code changes. One is partly open: `npm run test:e2e` run alone trusts
 whatever is already in `.next`. No browser code uses Supabase yet, so add a
 check on the built bundle in Phase 2, when it does.
-
-### Next
-
-Phase 1: design system and landing page, on the `phase-1-design` branch.
