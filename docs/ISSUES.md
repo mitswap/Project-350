@@ -2,6 +2,16 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 7. Every unit test failed in some Windows terminals (Phase 1, fixed)
+
+- **Symptom:** `npm run test:unit` failed with "Vitest failed to find the runner",
+  or passed, depending on the terminal.
+- **Cause:** the terminal was in `e:\Project350` while Vite resolved
+  `E:\Project350`, so Vitest loaded twice. Setting the folder in
+  `vitest.config.ts` is too late to help.
+- **Fix:** `scripts/run-vitest.ts` starts Vitest from the real path.
+- **Test:** checked by hand from the lowercase path, which failed before.
+
 ## 6. CI could not migrate production (Phase 0, fixed)
 
 - **Symptom:** in the first CI run, `supabase db push` failed after `link` worked.
