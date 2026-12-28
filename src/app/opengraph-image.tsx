@@ -12,7 +12,7 @@ const TEXT = "#eef3fb";
 const MUTED = "#b0bdd4";
 const PRIMARY = "#4fe3c1";
 const STAR = "#ffc845";
-const STAR_EMPTY = "#7d8ba6";
+const STAR_EMPTY = "#8795b0";
 
 const STAR_PATH =
   "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z";

@@ -109,7 +109,7 @@ export function HeroScene({ children }: { children: ReactNode }) {
   }, []);
 
   const shown: Mode = reducedMotion ? "still" : mode;
-  const running = inView && !paused && !pageHidden;
+  const visible = inView && !pageHidden;
   const backToStill = () => setMode("still");
 
   return (
@@ -117,7 +117,7 @@ export function HeroScene({ children }: { children: ReactNode }) {
       ref={box}
       data-hero={shown}
       data-checked={checked}
-      data-running={shown === "3d" && running}
+      data-running={shown === "3d" && visible && !paused}
       className="relative mx-auto aspect-square w-full max-w-lg"
     >
       <div className={cn("motion-ui size-full", shown === "3d" && "opacity-0")}>
@@ -133,7 +133,8 @@ export function HeroScene({ children }: { children: ReactNode }) {
           <KeepStill onError={backToStill}>
             <HeroCanvas
               theme={theme}
-              running={running}
+              visible={visible}
+              paused={paused}
               onReady={() => setMode("3d")}
               onTooSlow={backToStill}
             />

@@ -1,10 +1,11 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import type { ReactNode } from "react";
 
-const STEP_SECONDS = 0.04;
+/** The last item must finish within 400 ms: 6 steps plus the 250 ms fade. */
+const STEP_SECONDS = 0.025;
 const MAX_STEPS = 6;
 
 export type StaggerItem = { key: string; content: ReactNode };
@@ -20,6 +21,7 @@ export function StaggerList({
   items: StaggerItem[];
   className?: string;
 }) {
+  const step = useReducedMotion() ? 0 : STEP_SECONDS;
   return (
     <ul className={className}>
       <AnimatePresence initial={false} mode="popLayout">
@@ -31,7 +33,7 @@ export function StaggerList({
             animate={{
               opacity: 1,
               y: 0,
-              transition: { delay: Math.min(index, MAX_STEPS) * STEP_SECONDS },
+              transition: { delay: Math.min(index, MAX_STEPS) * step },
             }}
             exit={{ opacity: 0, scale: 0.98 }}
           >

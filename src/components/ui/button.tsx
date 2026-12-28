@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-on-primary hover:-translate-y-0.5",
+        primary: "glow bg-primary text-on-primary hover:-translate-y-0.5",
         glass: "glass text-text hover:-translate-y-0.5",
         ghost: "text-text underline-offset-4 hover:underline",
         danger: "border border-danger text-danger hover:-translate-y-0.5",

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { BOOT_SCRIPT } from "@/lib/theme";
+import { BOOT_SCRIPT, restoreTheme } from "@/lib/theme";
 import "./globals.css";
 
 /** Replaces the whole document when the root layout itself fails. */
@@ -13,6 +13,7 @@ export default function GlobalError({
   error: unknown;
   retry: () => void;
 }) {
+  useLayoutEffect(restoreTheme, []);
   useEffect(() => {
     console.error(error);
   }, [error]);

@@ -2,6 +2,14 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 10. A paused 3D hero went blank after a resize (Phase 1, fixed)
+
+- **Symptom:** found in review. Pausing, then rotating the phone, emptied the hero.
+- **Cause:** a resize clears the canvas, and nothing was redrawn while paused.
+- **Fix:** while paused, draw a frame only when the size or theme changes.
+- **Test:** "a paused scene survives a resize". Its first version passed with the
+  bug present, so it now waits for the canvas to resize, and was seen to fail.
+
 ## 9. The 3D hero ran on computers without a graphics chip (Phase 1, fixed)
 
 - **Symptom:** browser tests timed out, and a screenshot showed 3D in a test that

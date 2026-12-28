@@ -59,7 +59,10 @@ test("the theme choice survives a reload", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Switch between dark/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const browserBar = page.locator('meta[name="theme-color"]');
+  await expect(browserBar).toHaveAttribute("content", "#eaf0f7");
   await page.reload();
+  await expect(browserBar).toHaveAttribute("content", "#eaf0f7");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 

@@ -192,7 +192,7 @@ export default function HomePage() {
         </nav>
       </SiteHeader>
 
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 md:px-6">
+      <main id="main" className="mx-auto w-full gutter max-w-6xl">
         <section className="grid items-center gap-8 py-10 md:min-h-[75vh] md:grid-cols-2 md:py-16">
           <div className="flex flex-col items-start gap-5">
             <h1 className="text-4xl leading-tight font-extrabold sm:text-5xl lg:text-6xl">
@@ -305,7 +305,7 @@ export default function HomePage() {
         </Section>
       </main>
 
-      <footer className="mx-auto mt-8 flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-line px-4 pt-8 pb-28 text-base text-muted md:px-6 md:pb-10">
+      <footer className="mx-auto mt-8 flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-line gutter pt-8 pb-28 text-base text-muted md:pb-10">
         <p>EasyPrep, a university project (Project 350).</p>
         <Badge>Free and non-commercial</Badge>
       </footer>

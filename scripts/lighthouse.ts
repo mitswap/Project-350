@@ -34,8 +34,10 @@ async function waitForServer() {
   throw new Error('The app did not start. Run "npm run build" first.');
 }
 
+const heroes: (string | null)[] = [];
+
 async function measure() {
-  // Extra flags, for example --use-angle=d3d11 to measure the 3D hero as well.
+  // Full Chromium uses the graphics chip; extra browser flags can be added.
   const browser = await chromium.launch({
     channel: "chromium",
     args: [`--remote-debugging-port=${DEBUG_PORT}`, ...process.argv.slice(2)],
@@ -47,6 +49,12 @@ async function measure() {
       logLevel: "error",
     });
     if (!result) throw new Error("Lighthouse returned nothing.");
+    // Say which hero was measured: "3d", or "still" without a graphics chip.
+    const page = await browser.newPage();
+    await page.goto(url);
+    await page.waitForSelector('[data-checked="true"]');
+    await page.waitForTimeout(2000);
+    heroes.push(await page.getAttribute("[data-hero]", "data-hero"));
     return result.lhr;
   } finally {
     await browser.close();
@@ -73,6 +81,7 @@ try {
     );
     if (!passed) process.exitCode = 1;
   }
+  console.log(`hero shown: ${heroes.join(", ")}`);
   for (const id of [
     "first-contentful-paint",
     "largest-contentful-paint",

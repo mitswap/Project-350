@@ -75,7 +75,7 @@ function drawPaper(ink: string): CanvasTexture {
   return new CanvasTexture(canvas);
 }
 
-function Papers({ theme }: { theme: Theme }) {
+function Papers({ theme, paused }: { theme: Theme; paused: boolean }) {
   const colors = COLORS[theme];
   const group = useRef<Group>(null);
   const papers = useRef<(Mesh | null)[]>([]);
@@ -94,7 +94,8 @@ function Papers({ theme }: { theme: Theme }) {
   const outlineRef = useRef<React.ComponentRef<typeof Line>>(null);
 
   useFrame(({ pointer }, delta) => {
-    const step = Math.min(delta, MAX_FRAME_SECONDS);
+    // While paused, frames are drawn only to follow a new size or theme.
+    const step = paused ? 0 : Math.min(delta, MAX_FRAME_SECONDS);
     time.current += step;
     const now = time.current;
 
@@ -182,14 +183,17 @@ function Papers({ theme }: { theme: Theme }) {
 
 export type HeroCanvasProps = {
   theme: Theme;
-  running: boolean;
+  /** On screen, in a visible tab. */
+  visible: boolean;
+  paused: boolean;
   onReady: () => void;
   onTooSlow: () => void;
 };
 
 export default function HeroCanvas({
   theme,
-  running,
+  visible,
+  paused,
   onReady,
   onTooSlow,
 }: HeroCanvasProps) {
@@ -198,7 +202,7 @@ export default function HeroCanvas({
   return (
     <Canvas
       aria-hidden
-      frameloop={running ? "always" : "never"}
+      frameloop={!visible ? "never" : paused ? "demand" : "always"}
       dpr={[1, pixelRatio]}
       camera={{ position: [0, 0, 9], fov: 42 }}
       gl={{
@@ -214,17 +218,18 @@ export default function HeroCanvas({
         onReady();
       }}
     >
-      <PerformanceMonitor
-        // The default also counts fast readings towards its fallback, which
-        // would remove the scene from good devices. Only slow ones count here.
-        bounds={() => [MIN_FPS, Infinity]}
-        onDecline={() => {
-          if (pixelRatio > 1) setPixelRatio(1);
-          else onTooSlow();
-        }}
-      >
-        <Papers theme={theme} />
-      </PerformanceMonitor>
+      <Papers theme={theme} paused={paused} />
+      {visible && !paused && (
+        <PerformanceMonitor
+          // The default also counts fast readings towards its fallback, which
+          // would remove the scene from good devices. Only slow ones count here.
+          bounds={() => [MIN_FPS, Infinity]}
+          onDecline={() => {
+            if (pixelRatio > 1) setPixelRatio(1);
+            else onTooSlow();
+          }}
+        />
+      )}
     </Canvas>
   );
 }

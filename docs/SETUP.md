@@ -25,7 +25,8 @@ Never paste keys or passwords into the chat.
 
    Never link this computer to easyprep-prod. GitHub Actions updates production.
 
-5. Run `npm run verify`.
+5. Run `npm run verify`. Stop `npm run dev` first: Next.js allows one
+   development server per folder, and the styleguide tests start their own.
 
 ## 3. GitHub
 

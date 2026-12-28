@@ -13,7 +13,7 @@ export function BottomNav({
   return (
     <nav
       aria-label={label}
-      className="glass-strong fixed inset-x-0 bottom-0 z-40 rounded-t-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="glass-strong fixed inset-x-0 bottom-0 z-40 rounded-t-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
     >
       <ul className="mx-auto flex max-w-md">
         {items.map(({ href, label: text, Icon }) => (

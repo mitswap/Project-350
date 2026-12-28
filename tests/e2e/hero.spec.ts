@@ -10,7 +10,7 @@ test.describe.configure({ mode: "default" });
 // Test browsers have no graphics chip, so WebGL runs on the processor.
 test.use({
   launchOptions: {
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    args: ["--enable-unsafe-swiftshader"],
   },
 });
 
@@ -156,4 +156,26 @@ test("a lost graphics context returns to the still picture", async ({
     );
   await expect(hero(page)).toHaveAttribute("data-hero", "still");
   await expect(page.locator("canvas")).toHaveCount(0);
+});
+
+test("a paused scene survives a resize", async ({ page }) => {
+  await allowSoftwareWebgl(page);
+  await page.goto("/");
+  await expect(hero(page)).toHaveAttribute("data-hero", "3d", {
+    timeout: 20_000,
+  });
+  await page.getByRole("button", { name: "Pause the animation" }).click();
+  const canvas = page.locator("canvas");
+  const pixels = () =>
+    canvas.evaluate((node) => (node as HTMLCanvasElement).width);
+  const before = await pixels();
+  await page.setViewportSize({ width: 340, height: 800 });
+  // Resizing the drawing area is what clears it.
+  await expect.poll(pixels).not.toBe(before);
+
+  // A blank canvas looks the same as a hidden one.
+  const look = () => hero(page).screenshot({ animations: "disabled" });
+  const drawn = await look();
+  await canvas.evaluate((node) => (node.style.visibility = "hidden"));
+  expect(drawn.equals(await look())).toBe(false);
 });

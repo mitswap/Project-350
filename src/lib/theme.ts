@@ -22,6 +22,28 @@ export function setTheme(theme: Theme) {
   }
 }
 
+/**
+ * Repeats BOOT_SCRIPT's theme choice after React has replaced the whole
+ * document, which drops the attribute and does not run scripts again.
+ */
+export function restoreTheme() {
+  try {
+    if (localStorage.getItem(STORAGE_KEY) === "light") setTheme("light");
+  } catch {
+    // Storage can be blocked. Dark is the default.
+  }
+}
+
+/** Makes the browser's own bar match the page. */
+export function syncBrowserBar() {
+  const canvas = getComputedStyle(document.documentElement)
+    .getPropertyValue("--canvas")
+    .trim();
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", canvas);
+}
+
 export function onThemeChange(listener: () => void) {
   const observer = new MutationObserver(listener);
   observer.observe(document.documentElement, {

@@ -19,7 +19,7 @@
   --accent: #ff9a80;
   --danger: #ff9dac;
   --star: #ffc845;
-  --star-empty: #7d8ba6;
+  --star-empty: #8795b0;
 
   --glass: #93b2e814;
   --glass-strong: #131d35eb;
@@ -30,6 +30,11 @@
   --aurora-2: #e0644b26;
 
   --blur-glass: 18px;
+  --glow-primary: 0 0 28px -8px var(--primary);
+  /* Fine noise that stops the wide gradients from banding. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Space at the sides of the page. */
+  --gutter: 1rem;
   --shadow-glass: 0 18px 40px -18px #020510b3;
 
   /* Interface motion stays between 150 and 400 ms. Copied in motion/timing.ts. */
@@ -52,7 +57,7 @@
   --accent: #a53517;
   --danger: #a8173a;
   --star: #a86a00;
-  --star-empty: #6d7a94;
+  --star-empty: #66738d;
 
   --glass: #ffffff8c;
   --glass-strong: #fffffff0;
@@ -72,7 +77,15 @@
   }
 }
 
+@media (min-width: 768px) {
+  :root {
+    --gutter: 1.5rem;
+  }
+}
+
 :root[data-power="low"] {
+  --glow-primary: none;
+  --grain: none;
   --blur-glass: 0px;
   --glass: var(--glass-strong);
 }
@@ -127,6 +140,16 @@
   backdrop-filter: blur(var(--blur-glass));
 }
 
+/* Page side space that also clears a phone's notch in landscape. */
+@utility gutter {
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+@utility glow {
+  box-shadow: var(--glow-primary);
+}
+
 /* Only transform and opacity ever animate. */
 @utility motion-ui {
   transition:
@@ -169,6 +192,7 @@
   position: fixed;
   inset: 0;
   z-index: -1;
+  background-image: var(--grain);
   overflow: hidden;
   pointer-events: none;
 }

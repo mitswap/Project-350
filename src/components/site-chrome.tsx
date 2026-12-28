@@ -19,7 +19,7 @@ export function Logo() {
 
 export function SiteHeader({ children }: { children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-40 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+    <header className="sticky top-0 gutter z-40 pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="glass-strong mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-card px-4 py-2">
         <Logo />
         <div className="flex items-center gap-2">
@@ -36,7 +36,7 @@ export function MessagePage({ children }: { children: ReactNode }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 px-6 py-16 text-center">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 gutter py-16 text-center">
         {children}
       </main>
     </>
