@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 1: Design system and landing page. IN REVIEW
+## Phase 1: Design system and landing page. COMPLETE (2026-12-29)
 
 ### Plan
 
@@ -19,14 +19,14 @@
 
 ### Exit check (2026-12-29)
 
-| Done when                                             | Status | Evidence                                                                                          |
-| ----------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| The page works at 360, 768 and 1440 px                | PASS   | `landing.spec.ts`: "landing page fits ..." at each width                                          |
-| Fallback with WebGL off and with reduced motion       | PASS   | `hero.spec.ts`: "no WebGL", "software WebGL" and "reduced motion shows the still picture"         |
-| axe reports no serious issues                         | PASS   | No issue of any level: landing page and styleguide in both themes, 404 page                       |
-| Lighthouse mobile: performance 80+, accessibility 95+ | PASS   | `npm run lighthouse`, run by hand on this computer: 98 and 100 (median of 3), with the 3D hero on |
-| The 3D code is not in the initial bundle              | PASS   | `hero.spec.ts`: "3D code is not in the first load"                                                |
-| CI is green, and the live site shows the page         | -      | Waiting for the pull request and merge                                                            |
+| Done when                                             | Status | Evidence                                                                                                                                           |
+| ----------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The page works at 360, 768 and 1440 px                | PASS   | `landing.spec.ts`: "landing page fits ..." at each width                                                                                           |
+| Fallback with WebGL off and with reduced motion       | PASS   | `hero.spec.ts`: "no WebGL", "software WebGL" and "reduced motion shows the still picture"                                                          |
+| axe reports no serious issues                         | PASS   | No issue of any level: landing page and styleguide in both themes, 404 page                                                                        |
+| Lighthouse mobile: performance 80+, accessibility 95+ | PASS   | `npm run lighthouse`, run by hand on this computer: 98 and 100 (median of 3), with the 3D hero on                                                  |
+| The 3D code is not in the initial bundle              | PASS   | `hero.spec.ts`: "3D code is not in the first load"                                                                                                 |
+| CI is green, and the live site shows the page         | PASS   | Pull request 2 and the run on `main` (27d55dc), including the production migration job; the live page was opened at 390 and 1440 px with no errors |
 
 ### Independent review (2026-12-29)
 
@@ -34,6 +34,10 @@ Nine findings, none critical or high. Seven are fixed in code and one (tests
 cannot start while `npm run dev` is running) is documented in `SETUP.md`. The
 last is a Phase 4 task: **remove duplicate uploads by file hash before scoring**,
 because `scoreTopics` only ignores repeated ids.
+
+### Next
+
+Phase 2: database, login and roles, on the `phase-2-auth` branch.
 
 ### Notes for later phases
 
