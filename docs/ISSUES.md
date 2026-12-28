@@ -2,12 +2,48 @@
 
 Newest first: symptom, cause, fix, test.
 
-## 6. CI could not migrate production (Phase 0, fix awaiting CI)
+## 10. A paused 3D hero went blank after a resize (Phase 1, fixed)
+
+- **Symptom:** found in review. Pausing, then rotating the phone, emptied the hero.
+- **Cause:** a resize clears the canvas, and nothing was redrawn while paused.
+- **Fix:** while paused, draw a frame only when the size or theme changes.
+- **Test:** "a paused scene survives a resize". Its first version passed with the
+  bug present, so it now waits for the canvas to resize, and was seen to fail.
+
+## 9. The 3D hero ran on computers without a graphics chip (Phase 1, fixed)
+
+- **Symptom:** browser tests timed out, and a screenshot showed 3D in a test that
+  had not enabled it.
+- **Cause:** Chrome accepts software WebGL even with `failIfMajorPerformanceCaveat`.
+- **Fix:** also check the renderer's name (`isSoftwareRenderer`).
+- **Test:** `hero-mode.test.ts`; "software WebGL shows the still picture".
+
+## 8. The 3D hero would have vanished on fast devices (Phase 1, fixed)
+
+- **Symptom:** the 3D test lost its canvas after a few seconds. Reading the
+  library showed that a steady 60 fps would trigger the same fallback.
+- **Cause:** drei's `PerformanceMonitor` counts fast readings as well as slow ones
+  towards `flipflops`.
+- **Fix:** count only readings under 30 fps: first lower the resolution, then
+  show the still picture.
+- **Test:** checked by hand for 20 seconds on a real graphics chip.
+
+## 7. Every unit test failed in some Windows terminals (Phase 1, fixed)
+
+- **Symptom:** `npm run test:unit` failed with "Vitest failed to find the runner",
+  or passed, depending on the terminal.
+- **Cause:** the terminal was in `e:\Project350` while Vite resolved
+  `E:\Project350`, so Vitest loaded twice. Setting the folder in
+  `vitest.config.ts` is too late to help.
+- **Fix:** `scripts/run-vitest.ts` starts Vitest from the real path.
+- **Test:** checked by hand from the lowercase path, which failed before.
+
+## 6. CI could not migrate production (Phase 0, fixed)
 
 - **Symptom:** in the first CI run, `supabase db push` failed after `link` worked.
 - **Cause:** GitHub runners have no IPv6, and `link` had not saved the IPv4 pooler
-  address. It skips that silently when the token may not read it, so the token
-  is most likely a scoped one. Not confirmed until a full token works.
+  address. It skips that silently when the token may not read it, and the token
+  was most likely a scoped one: the same step passed with a new full token.
 - **Fix:** use a full account token. CI now stops at `link` with a clear message,
   shows migration errors on the summary page, and needs no database password.
 - **Test:** the `migrate-production` job.

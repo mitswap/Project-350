@@ -1,18 +1,312 @@
 @import "tailwindcss";
 
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/*
+ * Design tokens. Components use these and never one-off values.
+ * tokens.test.ts checks the contrast of every text pair in both themes.
+ */
 :root {
   color-scheme: dark;
-  --background: #0a1020;
-  --foreground: #eef2f8;
+
+  /* Ink navy, with mint and coral as the accent pair. Gold is only for stars. */
+  --canvas: #0a1122;
+  --surface: #131d35;
+  --text: #eef3fb;
+  --text-muted: #b0bdd4;
+  --primary: #4fe3c1;
+  --on-primary: #04231d;
+  --accent: #ff9a80;
+  --danger: #ff9dac;
+  --star: #ffc845;
+  --star-empty: #8795b0;
+
+  --glass: #93b2e814;
+  --glass-strong: #131d35eb;
+  --line: #ffffff24;
+  --control-line: #7d8ba6;
+  --highlight: #ffffff29;
+  --aurora-1: #1fbf9f33;
+  --aurora-2: #e0644b26;
+
+  --blur-glass: 18px;
+  --glow-primary: 0 0 28px -8px var(--primary);
+  /* Fine noise that stops the wide gradients from banding. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Space at the sides of the page. */
+  --gutter: 1rem;
+  --shadow-glass: 0 18px 40px -18px #020510b3;
+
+  /* Interface motion stays between 150 and 400 ms. Copied in motion/timing.ts. */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+  --duration-aurora: 36s;
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #eaf0f7;
+  --surface: #ffffff;
+  --text: #0f1b33;
+  --text-muted: #435170;
+  --primary: #0a6354;
+  --on-primary: #ffffff;
+  --accent: #a53517;
+  --danger: #a8173a;
+  --star: #a86a00;
+  --star-empty: #66738d;
+
+  --glass: #ffffff8c;
+  --glass-strong: #fffffff0;
+  --line: #0f1b3324;
+  --control-line: #6d7a94;
+  --highlight: #ffffffcc;
+  --aurora-1: #1fbf9f2e;
+  --aurora-2: #ff8a6b26;
+
+  --shadow-glass: 0 18px 40px -22px #0f1b3366;
+}
+
+/* Less blur on phones, and none on weak devices (set in the layout script). */
+@media (max-width: 767px) {
+  :root {
+    --blur-glass: 12px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 1.5rem;
+  }
+}
+
+:root[data-power="low"] {
+  --glow-primary: none;
+  --grain: none;
+  --blur-glass: 0px;
+  --glass: var(--glass-strong);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme="light"] {
+    --blur-glass: 0px;
+    --glass: var(--surface);
+    --glass-strong: var(--surface);
+  }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-star: var(--star);
+  --color-star-empty: var(--star-empty);
+  --color-line: var(--line);
+  --color-control: var(--control-line);
+
+  /* One variable font for both English and Bangla. */
+  --font-sans: var(--font-anek), system-ui, sans-serif;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1.5rem;
+  --ease-ui: var(--ease-ui);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, sans-serif;
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 var(--highlight),
+    var(--shadow-glass);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+/* For long reading text and anything that floats over other content. */
+@utility glass-strong {
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 var(--highlight),
+    var(--shadow-glass);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+/* Page side space that also clears a phone's notch in landscape. */
+@utility gutter {
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+@utility glow {
+  box-shadow: var(--glow-primary);
+}
+
+/* Only transform and opacity ever animate. */
+@utility motion-ui {
+  transition:
+    transform var(--duration-fast) var(--ease-ui),
+    opacity var(--duration-fast) var(--ease-ui);
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* Slow aurora behind every page. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--grain);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  width: 90vmax;
+  height: 90vmax;
+  border-radius: 50%;
+}
+
+.aurora::before {
+  top: -45vmax;
+  left: -25vmax;
+  background: radial-gradient(closest-side, var(--aurora-1), transparent);
+}
+
+.aurora::after {
+  right: -40vmax;
+  bottom: -50vmax;
+  background: radial-gradient(closest-side, var(--aurora-2), transparent);
+}
+
+@keyframes aurora-drift {
+  to {
+    transform: translate(12vmax, 8vmax) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  :root:not([data-power="low"]) .aurora::before,
+  :root:not([data-power="low"]) .aurora::after {
+    animation: aurora-drift var(--duration-aurora) ease-in-out infinite
+      alternate;
+  }
+}
+
+/*
+ * Sections rise as they scroll in. Transform only, so nothing is ever hidden
+ * from readers without JavaScript or without scroll-driven animations.
+ */
+@keyframes rise {
+  from {
+    transform: translateY(2rem);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settle {
+    animation: settle var(--duration-base) var(--ease-ui);
+  }
+
+  .skeleton {
+    animation: pulse-soft 1.6s ease-in-out infinite;
+  }
+}
+
+/* Page transitions, used by template.tsx. */
+::view-transition-old(.page) {
+  animation: var(--duration-fast) ease-in both page-out;
+}
+
+::view-transition-new(.page) {
+  animation: var(--duration-base) var(--ease-ui) both page-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+  }
 }

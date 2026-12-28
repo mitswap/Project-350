@@ -13,10 +13,13 @@ plus the current phase before working. One phase per session, using the Phase Lo
 - `npm run format`: fix formatting
 - `npm run test:unit`, `test:db`, `test:e2e` (needs `npm run build` first)
 - `npx supabase migration new <name>`: new migration file
+- `npm run lighthouse`: mobile scores for the built landing page
 
 ## Architecture
 
 - `src/app`: routes (App Router, Cache Components on). `src/lib`: logic.
+- `src/app/globals.css`: all design tokens. `src/components/ui`: glass components,
+  shown at `/styleguide` (a `.dev.tsx` page, so it exists only in `npm run dev`).
 - `src/lib/env.ts`: the list of environment variables, checked at build and at
   server start. Add new ones there and in `.env.example`.
 - `supabase/migrations`: the only way to change the database.

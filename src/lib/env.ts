@@ -26,6 +26,8 @@ const envSchema = z
     AI_MODEL_QUALITY: z.string().optional(),
     AI_MODEL_EMBED: z.string().optional(),
     AI_MODEL_FALLBACK: z.string().optional(),
+    /** Set by Vercel itself. Used for absolute links; see site-url.ts. */
+    VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.AI_MODE !== "live") return;
