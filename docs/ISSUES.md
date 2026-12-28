@@ -5,10 +5,11 @@ Newest first: symptom, cause, fix, test.
 ## 6. CI could not migrate production (Phase 0, fix awaiting CI)
 
 - **Symptom:** in the first CI run, `supabase db push` failed after `link` worked.
-- **Cause:** under investigation. It was not only the password: the second run
-  did not use one and failed at the same step.
-- **Fix:** none yet. CI no longer needs the password, and now shows the error
-  on the run's summary page.
+- **Cause:** GitHub runners have no IPv6, and `link` had not saved the IPv4 pooler
+  address. It skips that silently when the token may not read it, so the token
+  is most likely a scoped one. Not confirmed until a full token works.
+- **Fix:** use a full account token. CI now stops at `link` with a clear message,
+  shows migration errors on the summary page, and needs no database password.
 - **Test:** the `migrate-production` job.
 
 ## 5. The format check failed after linking Supabase (Phase 0, fixed)

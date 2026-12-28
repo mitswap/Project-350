@@ -86,8 +86,16 @@ jobs:
           cache: npm
       - run: npm ci
       # No database password: the CLI makes a temporary login from the token.
-      - run: npx supabase link --project-ref "$PROJECT_REF"
+      - name: Link to production
         env: *production
+        run: |
+          npx supabase link --project-ref "$PROJECT_REF"
+          # GitHub runners have no IPv6, so the pooler address is required.
+          # "link" skips it without an error if the token may not read it.
+          if [ ! -s supabase/.temp/pooler-url ]; then
+            echo "::error::Supabase did not return the pooler address. SUPABASE_ACCESS_TOKEN must be a full account token, not a scoped one. See docs/SETUP.md."
+            exit 1
+          fi
       - name: Apply migrations to production
         shell: bash
         env: *production
