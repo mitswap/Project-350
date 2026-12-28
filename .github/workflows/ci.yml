@@ -88,5 +88,12 @@ jobs:
       # No database password: the CLI makes a temporary login from the token.
       - run: npx supabase link --project-ref "$PROJECT_REF"
         env: *production
-      - run: npx supabase db push --remote --yes
+      - name: Apply migrations to production
+        shell: bash
         env: *production
+        run: |
+          if ! npx supabase db push --remote --yes 2>&1 | tee push.log; then
+            # Show the reason on the run's summary page.
+            echo "::error title=Production migration failed::$(tail -n 15 push.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
