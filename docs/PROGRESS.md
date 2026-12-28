@@ -39,7 +39,7 @@ check on the built bundle in Phase 2, when it does.
 
 ### Next
 
-1. Owner adds the three GitHub secrets (`SETUP.md`, section 3).
+1. Owner adds the two GitHub secrets (`SETUP.md`, section 3).
 2. Push `main` with the owner's approval; CI then migrates production.
 3. Owner imports the repo into Vercel (`SETUP.md`, section 4).
 4. In a pull request, prove that a failing test turns CI red, revert it, merge with the owner's

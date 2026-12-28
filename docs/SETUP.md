@@ -32,11 +32,10 @@ Never paste keys or passwords into the chat.
 1. Create an empty repository on your **personal** account.
 2. In the repo, open Settings > Secrets and variables > Actions and add:
 
-   | Secret                   | Value                                                        |
-   | ------------------------ | ------------------------------------------------------------ |
-   | `SUPABASE_ACCESS_TOKEN`  | A token from <https://supabase.com/dashboard/account/tokens> |
-   | `PRODUCTION_PROJECT_ID`  | The **easyprep-prod** ref                                    |
-   | `PRODUCTION_DB_PASSWORD` | The **easyprep-prod** database password                      |
+   | Secret                  | Value                                                        |
+   | ----------------------- | ------------------------------------------------------------ |
+   | `SUPABASE_ACCESS_TOKEN` | A token from <https://supabase.com/dashboard/account/tokens> |
+   | `PRODUCTION_PROJECT_ID` | The **easyprep-prod** ref                                    |
 
 3. Commits must use the email of the GitHub account that owns the Vercel
    account, or Vercel Hobby refuses to deploy them. Check with

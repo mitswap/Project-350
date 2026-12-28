@@ -2,6 +2,15 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 6. CI could not migrate production (Phase 0, fix awaiting CI)
+
+- **Symptom:** in the first CI run, `supabase db push` failed after `link` worked.
+- **Cause:** not confirmed, because the log needs a GitHub sign-in. Most likely
+  the stored database password was wrong; the token and project ref worked.
+- **Fix:** stop using the password. The CLI creates a temporary login from the
+  access token, which is how the dev migration was applied.
+- **Test:** the `migrate-production` job.
+
 ## 5. The format check failed after linking Supabase (Phase 0, fixed)
 
 - **Symptom:** `npm run verify` failed on `supabase/.temp/linked-project.json`.
