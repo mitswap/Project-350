@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 0: Foundation, CI/CD and a live link. INCOMPLETE, waiting on the owner
+## Phase 0: Foundation, CI/CD and a live link. INCOMPLETE
 
 ### Plan
 
@@ -13,12 +13,12 @@
 
 ### Exit check (2026-12-28)
 
-| Done when                                  | Status  | Evidence                                                                                |
-| ------------------------------------------ | ------- | --------------------------------------------------------------------------------------- |
-| The live URL opens                         | BLOCKED | Needs the Supabase, GitHub and Vercel steps in `SETUP.md`                               |
-| CI is green                                | BLOCKED | Workflow written but has never run; needs the GitHub repo                               |
-| A failing test turns CI red, then reverted | BLOCKED | Needs the GitHub repo                                                                   |
-| No secret in the repo or browser bundle    | PASS    | `npm run check:secrets` passes, and fails when a fake secret is planted in either place |
+| Done when                                  | Status  | Evidence                                                                                                             |
+| ------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| The live URL opens                         | PARTIAL | https://project-350-xi.vercel.app opens; `/api/health` reports the database unreachable until production is migrated |
+| CI is green                                | FAIL    | All checks pass in CI; the production migration fails (`ISSUES.md` 6)                                                |
+| A failing test turns CI red, then reverted | PASS    | Pull request 1: run 52347772149 failed on `deliberate-failure.test.ts`; the next commit removes it                   |
+| No secret in the repo or browser bundle    | PASS    | `npm run check:secrets` passes, and fails when a fake secret is planted in either place                              |
 
 ### What was checked locally
 
@@ -39,10 +39,7 @@ check on the built bundle in Phase 2, when it does.
 
 ### Next
 
-1. Owner adds the two GitHub secrets (`SETUP.md`, section 3).
-2. Push `main` with the owner's approval; CI then migrates production.
-3. Owner imports the repo into Vercel (`SETUP.md`, section 4).
-4. In a pull request, prove that a failing test turns CI red, revert it, merge with the owner's
-   approval, and check `/api/health` on the live site.
+1. Merge pull request 1 with the owner's approval; CI then migrates production.
+2. Check `/api/health` on the live site and update the table above.
 
 Phase 1 starts only after every row above is PASS.
