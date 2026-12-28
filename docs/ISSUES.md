@@ -2,6 +2,14 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 5. The format check failed after linking Supabase (Phase 0, fixed)
+
+- **Symptom:** `npm run verify` failed on `supabase/.temp/linked-project.json`.
+- **Cause:** the Supabase CLI generates it. Git ignores it through
+  `supabase/.gitignore`, which Prettier does not read.
+- **Fix:** list `supabase/.temp` in `.prettierignore`.
+- **Test:** `npm run format:check` passes in a linked folder.
+
 ## 4. CI could hide a failure and exposed production secrets to installs (Phase 0, fixed)
 
 - **Symptom:** found in review. A failed `supabase status` passed its step, and

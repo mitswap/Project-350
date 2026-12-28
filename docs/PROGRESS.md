@@ -23,8 +23,9 @@
 ### What was checked locally
 
 - Format, lint, typecheck, unit tests, production build and secret scan pass.
-- The database test and the 4 Playwright tests pass **only against a temporary
-  stand-in** for Supabase. **NOT VERIFIED** against a real Supabase project.
+- The full `npm run verify` passes against the real easyprep-dev project,
+  including the database test and the 4 Playwright tests. The migration is
+  applied there.
 - The migration ran in an embedded Postgres: `anon` may call `health_check()`,
   an unrelated role may not.
 - Database and browser tests refuse a hosted project that is not named as dev.
@@ -38,9 +39,10 @@ check on the built bundle in Phase 2, when it does.
 
 ### Next
 
-1. Owner completes `docs/SETUP.md`.
-2. Run `npm run verify` against easyprep-dev, push, open a pull request.
-3. Prove that a failing test turns CI red, revert it, merge with the owner's
+1. Owner adds the three GitHub secrets (`SETUP.md`, section 3).
+2. Push `main` with the owner's approval; CI then migrates production.
+3. Owner imports the repo into Vercel (`SETUP.md`, section 4).
+4. In a pull request, prove that a failing test turns CI red, revert it, merge with the owner's
    approval, and check `/api/health` on the live site.
 
 Phase 1 starts only after every row above is PASS.
