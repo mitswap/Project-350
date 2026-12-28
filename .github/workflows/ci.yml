@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: verify-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    env:
+      AI_MODE: mock
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start local Supabase
+        run: npx supabase start --exclude studio,imgproxy,logflare,vector,edge-runtime,mailpit,realtime,postgres-meta
+      - name: Point the app at local Supabase
+        shell: bash # Adds pipefail, so a failing "supabase status" stops here.
+        run: |
+          npx supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            --override-name auth.secret_key=SUPABASE_SECRET_KEY \
+            | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=' \
+            | tr -d '"' > supabase.env
+          if [ "$(wc -l < supabase.env)" -ne 3 ]; then
+            echo "::error::supabase status did not report all three values."
+            exit 1
+          fi
+          cat supabase.env >> "$GITHUB_ENV"
+          rm supabase.env
+      - run: npm run verify
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  migrate-production:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Never cancel a migration half way, and never run two at once.
+    concurrency:
+      group: migrate-production
+      cancel-in-progress: false
+    # Secrets are set per step so that package install scripts never see them.
+    steps:
+      - name: Check that the GitHub secrets exist
+        env: &production
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
+          PROJECT_REF: ${{ secrets.PRODUCTION_PROJECT_ID }}
+        run: |
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD PROJECT_REF; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty. Add the secrets listed in docs/SETUP.md."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx supabase link --project-ref "$PROJECT_REF"
+        env: *production
+      - run: npx supabase db push --remote --yes
+        env: *production

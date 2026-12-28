@@ -1,0 +1,9 @@
+node_modules
+.next
+package-lock.json
+playwright-report
+test-results
+MASTER_PROMPT.md
+AGENTS.md
+supabase/config.jsonc
+supabase/README.md

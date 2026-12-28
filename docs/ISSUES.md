@@ -1,0 +1,35 @@
+# Issues
+
+Newest first: symptom, cause, fix, test.
+
+## 4. CI could hide a failure and exposed production secrets to installs (Phase 0, fixed)
+
+- **Symptom:** found in review. A failed `supabase status` passed its step, and
+  `npm ci` could read the production credentials.
+- **Cause:** the default CI shell has no `pipefail`; secrets were set for the whole job.
+- **Fix:** use `shell: bash`, require all three values, set secrets per step.
+- **Test:** none yet. The workflow only parses locally; its first CI run is the proof.
+
+## 3. The build could use a different database from the tests (Phase 0, fixed)
+
+- **Symptom:** found in review. The guard read `.env.local`, but `next build`
+  prefers `.env.production.local`.
+- **Fix:** `verify` loads and checks `.env.local` first and passes it to every step.
+- **Test:** `verify` run with an unknown hosted project refuses to start.
+
+## 2. The secret scan missed prerendered pages (Phase 0, fixed)
+
+- **Symptom:** found in review. Only `.next/static` was scanned, so a secret in
+  prerendered HTML or RSC would have passed.
+- **Fix:** also scan the files in `.next/server/app` that visitors receive.
+- **Test:** checked by hand. A fake secret planted in `index.rsc` fails the scan.
+
+## 1. Peer-dependency warnings on install (Phase 0, fixed)
+
+- **Symptom:** `npm install` warned that several ESLint plugins did not accept ESLint 10.
+- **Cause:** `eslint-config-next` 16.5.3 allows ESLint 10, but the plugins it
+  installs (import, jsx-a11y, react) stop at ESLint 9. Its TypeScript range also
+  stops below 6.1.
+- **Fix:** use ESLint 9.39.5 and TypeScript 6.0.3. ESLint 9 is marked as no longer
+  supported, so move to 10 when those plugins allow it.
+- **Test:** `npm ls` reports no invalid packages; lint and typecheck are part of `npm run verify`.

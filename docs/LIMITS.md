@@ -1,0 +1,39 @@
+# Free-tier limits
+
+Checked against official pages on 2026-12-28.
+
+## Confirmed
+
+| Limit                                                                                                                    | Source                                                            |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Vercel function request and response bodies: 4.5 MB (streamed responses are exempt)                                      | [Functions limits](https://vercel.com/docs/functions/limitations) |
+| Vercel Hobby function duration: 300 s                                                                                    | same                                                              |
+| Vercel Hobby: personal or non-commercial use only                                                                        | [Terms, section 4](https://vercel.com/legal/terms)                |
+| Vercel Hobby: no private repos owned by a GitHub organization, and the commit author must own the Hobby team             | [Git docs](https://vercel.com/docs/git)                           |
+| Vercel Hobby per month: 100 GB transfer, 1M function calls, 4 CPU-hours                                                  | [Hobby plan](https://vercel.com/docs/plans/hobby)                 |
+| Supabase Free: 500 MB database, 1 GB storage, 5 GB egress, 50 MB per file, 2 active projects                             | [Pricing](https://supabase.com/pricing)                           |
+| Supabase Free pauses after 1 week without activity                                                                       | same                                                              |
+| Supabase built-in email: 2 per hour, only to project team members                                                        | [SMTP docs](https://supabase.com/docs/guides/auth/auth-smtp)      |
+| Supabase legacy `anon` and `service_role` keys are deprecated in early 2027, so we use publishable and secret keys       | [API keys](https://supabase.com/docs/guides/api/api-keys)         |
+| Gemini: users of the API must be 18+; unpaid prompts improve Google products and may be read by people; no personal data | [Terms](https://aistudio.google.com/docs/terms)                   |
+| Gemini limits apply per project, not per key, and daily limits reset at midnight Pacific time                            | [Rate limits](https://aistudio.google.com/docs/rate-limits)       |
+| Groq limits apply per organization                                                                                       | [Rate limits](https://console.groq.com/docs/rate-limits)          |
+
+## Models
+
+| Variable            | Model                   | Free tier                                                          | Shutdown date  |
+| ------------------- | ----------------------- | ------------------------------------------------------------------ | -------------- |
+| `AI_MODEL_MAIN`     | `gemini-3.5-flash-lite` | Listed as free; read from an automated summary of the pricing page | None announced |
+| `AI_MODEL_QUALITY`  | `gemini-3.8-flash`      | Confirmed free                                                     | None announced |
+| `AI_MODEL_EMBED`    | `gemini-embedding-2`    | Listed as free; read from an automated summary of the pricing page | None announced |
+| `AI_MODEL_FALLBACK` | `openai/gpt-oss-120b`   | Listed by Groq at 100 requests/day; plan not confirmed (see below) | None listed    |
+
+## NOT VERIFIED: needs the owner's accounts
+
+- **Gemini requests per day.** Google no longer publishes free-tier numbers for
+  these models; they appear only at <https://aistudio.google.com/rate-limit>.
+  The brief's figures (about 500/day for Flash-Lite, 20/day for Flash) are
+  unconfirmed. Record the real numbers here before Phase 3.
+- **Groq free-plan numbers.** The page we could read lists `openai/gpt-oss-120b` at
+  10 requests/minute, 100 requests/day, 8K tokens/minute and 200K tokens/day, but
+  its text describes the Developer plan. Check <https://console.groq.com/settings/limits>.
