@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRun3D, type DeviceFacts } from "./hero-mode";
+import { canRun3D, isSoftwareRenderer, type DeviceFacts } from "./hero-mode";
 
 const capable: DeviceFacts = {
   reducedMotion: false,
@@ -28,5 +28,23 @@ describe("canRun3D", () => {
     { hardwareWebgl: false },
   ])("refuses when %o", (fact) => {
     expect(canRun3D({ ...capable, ...fact })).toBe(false);
+  });
+});
+
+describe("isSoftwareRenderer", () => {
+  it.each([
+    "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)",
+    "llvmpipe (LLVM 15.0.7, 256 bits)",
+    "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)",
+  ])("detects %s", (name) => {
+    expect(isSoftwareRenderer(name)).toBe(true);
+  });
+
+  it.each([
+    "ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "Adreno (TM) 740",
+    "Apple GPU",
+  ])("accepts %s", (name) => {
+    expect(isSoftwareRenderer(name)).toBe(false);
   });
 });

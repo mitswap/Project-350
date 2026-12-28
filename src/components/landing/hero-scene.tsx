@@ -69,6 +69,7 @@ type Mode = "still" | "loading" | "3d";
 export function HeroScene({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("still");
+  const [checked, setChecked] = useState(false);
   const [inView, setInView] = useState(false);
   const [paused, setPaused] = useState(false);
   const theme = useSyncExternalStore(
@@ -94,6 +95,7 @@ export function HeroScene({ children }: { children: ReactNode }) {
     () =>
       whenIdle(() => {
         if (canRun3D(readDevice())) setMode("loading");
+        setChecked(true);
       }),
     [],
   );
@@ -114,6 +116,7 @@ export function HeroScene({ children }: { children: ReactNode }) {
     <div
       ref={box}
       data-hero={shown}
+      data-checked={checked}
       data-running={shown === "3d" && running}
       className="relative mx-auto aspect-square w-full max-w-lg"
     >

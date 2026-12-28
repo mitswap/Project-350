@@ -52,8 +52,14 @@ function TopicRow({
           <span className="flex items-center gap-3">
             <StarRating stars={topic.stars} />
             <span className="text-muted">
-              <span className="sr-only">Score </span>
-              <CountUp value={topic.score} decimals={2} />
+              {topic.stars === 0 ? (
+                <span aria-hidden>Not seen yet</span>
+              ) : (
+                <>
+                  <span className="sr-only">Score </span>
+                  <CountUp value={topic.score} decimals={2} />
+                </>
+              )}
             </span>
           </span>
         </span>

@@ -32,10 +32,12 @@ export function Chip({
       )}
       {...props}
     >
-      <Check
+      <span
         aria-hidden
-        className="motion-ui size-4 scale-50 opacity-0 group-data-[state=on]:scale-100 group-data-[state=on]:opacity-100"
-      />
+        className="grid size-5 place-items-center rounded-full border border-current"
+      >
+        <Check className="motion-ui size-3.5 scale-50 opacity-0 group-data-[state=on]:scale-100 group-data-[state=on]:opacity-100" />
+      </span>
       {children}
     </ToggleGroup.Item>
   );

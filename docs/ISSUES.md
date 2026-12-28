@@ -2,6 +2,24 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 9. The 3D hero ran on computers without a graphics chip (Phase 1, fixed)
+
+- **Symptom:** browser tests timed out, and a screenshot showed 3D in a test that
+  had not enabled it.
+- **Cause:** Chrome accepts software WebGL even with `failIfMajorPerformanceCaveat`.
+- **Fix:** also check the renderer's name (`isSoftwareRenderer`).
+- **Test:** `hero-mode.test.ts`; "software WebGL shows the still picture".
+
+## 8. The 3D hero would have vanished on fast devices (Phase 1, fixed)
+
+- **Symptom:** the 3D test lost its canvas after a few seconds. Reading the
+  library showed that a steady 60 fps would trigger the same fallback.
+- **Cause:** drei's `PerformanceMonitor` counts fast readings as well as slow ones
+  towards `flipflops`.
+- **Fix:** count only readings under 30 fps: first lower the resolution, then
+  show the still picture.
+- **Test:** checked by hand for 20 seconds on a real graphics chip.
+
 ## 7. Every unit test failed in some Windows terminals (Phase 1, fixed)
 
 - **Symptom:** `npm run test:unit` failed with "Vitest failed to find the runner",

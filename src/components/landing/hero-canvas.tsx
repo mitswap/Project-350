@@ -9,6 +9,8 @@ import { PAPER_SPOTS, STAR_CORNERS } from "./constellation";
 
 const STAR_RADIUS = 2.6;
 const MAX_PIXEL_RATIO = 1.5;
+/** Slower than this lowers the resolution, then returns to the picture. */
+const MIN_FPS = 30;
 /** A stalled tab must not make the papers jump. */
 const MAX_FRAME_SECONDS = 0.05;
 
@@ -19,7 +21,7 @@ const SCATTER_AT = 12;
 const LOOP = 15;
 
 const COLORS = {
-  dark: { paper: "#a9d8e8", ink: "#eef3fb", star: "#ffc845", opacity: 0.42 },
+  dark: { paper: "#a9d8e8", ink: "#eef3fb", star: "#ffc845", opacity: 0.7 },
   light: { paper: "#ffffff", ink: "#0a6354", star: "#a86a00", opacity: 0.85 },
 };
 
@@ -213,9 +215,13 @@ export default function HeroCanvas({
       }}
     >
       <PerformanceMonitor
-        flipflops={2}
-        onDecline={() => setPixelRatio(1)}
-        onFallback={onTooSlow}
+        // The default also counts fast readings towards its fallback, which
+        // would remove the scene from good devices. Only slow ones count here.
+        bounds={() => [MIN_FPS, Infinity]}
+        onDecline={() => {
+          if (pixelRatio > 1) setPixelRatio(1);
+          else onTooSlow();
+        }}
       >
         <Papers theme={theme} />
       </PerformanceMonitor>

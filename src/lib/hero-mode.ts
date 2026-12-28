@@ -39,13 +39,26 @@ export function readDevice(): DeviceFacts {
   };
 }
 
+/** Names of renderers that draw on the processor instead of a graphics chip. */
+export function isSoftwareRenderer(name: string): boolean {
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 function hasHardwareWebgl(): boolean {
   try {
     const context = document
       .createElement("canvas")
       .getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-    context?.getExtension("WEBGL_lose_context")?.loseContext();
-    return context !== null;
+    if (!context) return false;
+    // Chrome can accept software rendering despite the option above.
+    const info = context.getExtension("WEBGL_debug_renderer_info");
+    const name = String(
+      context.getParameter(
+        info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER,
+      ),
+    );
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    return !isSoftwareRenderer(name);
   } catch {
     return false;
   }
