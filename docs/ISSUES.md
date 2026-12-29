@@ -2,6 +2,22 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 15. Private pages logged "unstable value Date.now()" (Phase 2, fixed)
+
+- **Symptom:** errors in the server log, while every page looked right.
+- **Cause:** checking a login needs the current time, and Next.js was also trying to
+  build those pages ahead as reusable shells.
+- **Fix:** `getViewer` first waits for a real request (`connection()`).
+- **Test:** checked by hand: the server log of the full browser run has no errors.
+
+## 14. Upload links could skip the storage quota (Phase 2, fixed)
+
+- **Symptom:** found in review. A signed upload link is checked when it is made, not
+  when it is used, so many could be made while the quota was still free.
+- **Fix:** the storage policy accepts only direct uploads.
+- **Test:** `files.test.ts`: "refuses signed upload links" and "stops uploads when
+  50 MB are used".
+
 ## 13. The device's timezone was lost at sign-up (Phase 2, fixed)
 
 - **Symptom:** the browser test found "UTC" on the profile page instead of
@@ -19,12 +35,15 @@ Newest first: symptom, cause, fix, test.
 - **Fix:** the first Google login replaces the password and ends all sessions.
 - **Test:** `tests/db/google.test.ts`. What remains is in `DATABASE.md`.
 
-## 11. Browser tests timed out on a busy computer (Phase 2, explained)
+## 11. Browser tests timed out on this laptop (Phase 2, fixed)
 
-- **Symptom:** `npm run verify` failed 6 browser tests with 30 second timeouts.
-  Run alone, the same 48 tests passed.
-- **Cause:** other heavy commands were running on this 8 GB laptop.
-- **Fix:** none in the code. Run `verify` with nothing else heavy open.
+- **Symptom:** 5 to 13 different browser tests failed per run, each by timeout.
+- **Cause:** the processor draws the pages here. The moving background kept a core
+  busy for as long as each page was open, with four pages at once. Steps that wait
+  for the hosted database, or for `next dev` to compile, then ran out of time.
+- **Fix:** reduced motion in the account tests, three workers locally, and time limits
+  that fit a hosted database. No assertion changed.
+- **Test:** `npm run verify`. Close other heavy programs while it runs.
 
 ## 10. A paused 3D hero went blank after a resize (Phase 1, fixed)
 

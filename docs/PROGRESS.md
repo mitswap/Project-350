@@ -1,5 +1,50 @@
 # Progress
 
+## Phase 2: Database, login and roles. WAITING FOR THE OWNER (2026-12-29)
+
+### Plan
+
+- **Files:** Supabase clients, `proxy.ts`, login, sign-up, onboarding, a start page
+  per role, profile, password, account deletion, `npm run seed`.
+- **Database:** the full schema with RLS, grants, storage rules and
+  `complete_onboarding()`, described in `DATABASE.md`.
+- **Tests:** every table and file against strangers, classmates and visitors; role
+  changes; quota; account deletion; browser journeys for both roles.
+- **Risks:** unconfirmed emails (see the trade-off in `DATABASE.md`); login limits
+  per network address, so login runs in the browser.
+- **Owner:** `SETUP.md` section 5.
+
+### Exit check
+
+| Done when                                  | Status       | Evidence                                                                                                                 |
+| ------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Email login works on the live site         | NOT VERIFIED | Works against easyprep-dev: `account.spec.ts`. Check the live site after the merge                                       |
+| Google login works on the live site        | BLOCKED      | Needs the owner's Google client. Only its failure paths and `google.test.ts` have been tested                            |
+| User A cannot reach user B's rows or files | PASS         | `isolation.test.ts` tries to read, add, change and delete in every table that the API lists; `files.test.ts`             |
+| Students cannot open teacher pages or APIs | PASS         | `account.spec.ts`: "a student sets up, edits and leaves"; `roles.test.ts`: "a student cannot write to any teacher table" |
+| Users cannot change their own role         | PASS         | `roles.test.ts`: "sets the role once and never lets the user change it"                                                  |
+| Logged-out users are redirected correctly  | PASS         | `account.spec.ts`: "logged-out visitors are sent to the login page"                                                      |
+| CI is green                                | NOT VERIFIED | Runs on the pull request                                                                                                 |
+
+`npm run verify` passes: 110 unit, 25 database and 60 browser tests. There are no
+teacher HTTP endpoints yet, so "teacher APIs" means the database API.
+
+"Forgot password" was not tested with real email: only that it is hidden while off.
+
+### Independent review (2026-12-29)
+
+Ten findings, none that exposed another user's data. Eight are fixed. Two are
+documented in `DATABASE.md` instead: storing a topic id does not prove the user can
+see it, and students keep access to an exam they have taken.
+
+### Notes for later phases
+
+- Phase 3: uploads must use the plain upload call. The storage policy refuses signed
+  and resumable uploads, because those would skip the quota check.
+- Phase 4: only the server can write `topic_stats`.
+- Phase 7: add the function for joining a class; nobody can insert members today.
+- Phase 8: attempts have no write grants. Decide when a class exam shows its answers.
+
 ## Phase 1: Design system and landing page. COMPLETE (2026-12-29)
 
 ### Plan
@@ -35,14 +80,8 @@ cannot start while `npm run dev` is running) is documented in `SETUP.md`. The
 last is a Phase 4 task: **remove duplicate uploads by file hash before scoring**,
 because `scoreTopics` only ignores repeated ids.
 
-### Next
-
-Phase 2: database, login and roles, on the `phase-2-auth` branch.
-
 ### Notes for later phases
 
-- Phase 2: update the "accounts are not open yet" lines on the landing page
-  (hero, FAQ, and the test for them if one is added).
 - Phase 9: the theme script in `layout.tsx` is inline, so the Content Security
   Policy needs its hash. Update the install section when offline use works.
 - React Three Fiber logs a `THREE.Clock` deprecation warning. It comes from the
@@ -82,5 +121,5 @@ Phase 2: database, login and roles, on the `phase-2-auth` branch.
 
 Seven findings, no critical or high ones. Six are fixed; see `ISSUES.md` 2 to 4
 for the code changes. One is partly open: `npm run test:e2e` run alone trusts
-whatever is already in `.next`. No browser code uses Supabase yet, so add a
-check on the built bundle in Phase 2, when it does.
+whatever is already in `.next`. Phase 2 closed this with
+`tests/support/bundle.ts`.

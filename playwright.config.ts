@@ -22,6 +22,11 @@ export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: !!process.env.CI,
   fullyParallel: true,
+  // Pages wait for a hosted database, and "next dev" compiles on first use.
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
+  // Pages are drawn by the processor here. More at once only cause timeouts.
+  workers: process.env.CI ? undefined : 3,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

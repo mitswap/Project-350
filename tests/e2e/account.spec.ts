@@ -10,9 +10,14 @@ import { testUsers, type TestUser } from "../support/users";
 
 const users = testUsers();
 test.afterAll(() => users.cleanUp());
-test.use({ timezoneId: "Asia/Dhaka" });
+test.use({
+  timezoneId: "Asia/Dhaka",
+  // Without a graphics chip, the moving background takes a whole processor
+  // core for as long as a page is open. landing.spec.ts tests it.
+  contextOptions: { reducedMotion: "reduce" },
+});
 // Long journeys, with every step waiting for a real login service.
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 120_000 });
 
 const PROTECTED = [
   "/home",

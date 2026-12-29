@@ -32,7 +32,7 @@ export function ActionForm({
         startTransition(() => dispatch(form));
       }}
     >
-      {children(state.fields ?? {})}
+      {children((!pending && state.fields) || {})}
       {state.message && !pending && state.status !== "idle" && (
         <Message kind={state.status}>{state.message}</Message>
       )}
