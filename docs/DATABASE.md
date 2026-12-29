@@ -1,0 +1,104 @@
+# Database
+
+All changes are files in `supabase/migrations`. After adding one, push it to
+easyprep-dev and run `npm run db:types`.
+
+## Diagram
+
+Every table also has an owner (`owner_id`, `teacher_id`, `student_id` or
+`user_id`) pointing at `profiles`. Those lines are left out where they add nothing.
+
+```mermaid
+erDiagram
+  auth_users ||--o| profiles : "after onboarding"
+  profiles ||--o{ classrooms : teaches
+  classrooms ||--o{ classroom_members : has
+  profiles ||--o{ classroom_members : joins
+
+  profiles ||--o{ subjects : owns
+  subjects ||--o{ syllabi : "versions of"
+  classrooms |o--o{ syllabi : "shared with"
+  syllabi ||--o{ chapters : has
+  chapters ||--o{ topics : has
+
+  subjects |o--o{ documents : has
+  classrooms |o--o{ documents : "shared with"
+  documents |o--o{ syllabi : "source of"
+  documents |o--o| papers : "source of"
+  subjects ||--o{ papers : has
+  papers ||--o{ extracted_questions : has
+  extracted_questions ||--o{ question_topics : "matched by"
+  topics ||--o{ question_topics : "matched to"
+  topics ||--o{ topic_stats : "rated per student"
+
+  documents ||--o{ document_chunks : "split into"
+  subjects |o--o{ chat_threads : about
+  chat_threads ||--o{ chat_messages : has
+
+  routines ||--o{ routine_tasks : has
+  routine_tasks ||--o{ task_completions : "ticked per day"
+  topics |o--o{ routine_tasks : about
+  topics |o--o{ flashcards : about
+  flashcards ||--o{ flashcard_reviews : has
+
+  topics |o--o{ question_bank : about
+  classrooms |o--o{ exams : "given to"
+  exams ||--o{ exam_questions : has
+  exam_questions ||--|| exam_answer_keys : "answer kept apart"
+  exams ||--o{ exam_attempts : "taken as"
+  exam_attempts ||--o{ attempt_answers : has
+  exam_questions ||--o{ attempt_answers : answers
+
+  profiles |o--o{ ai_usage : uses
+  profiles ||--o{ ai_cache : "private to"
+```
+
+## Rules
+
+- **Nothing is open by default.** Every table has row level security, and API
+  roles get only the grants in `20261229000100_access.sql`. A new table needs
+  both. `tests/db/isolation.test.ts` reads the table list from the API and fails
+  for a table that it has no seeded rows for.
+- **Same owner all the way down.** Children point at `(parent id, owner_id)`, so
+  nobody can attach a row to another user's row. Topics are the exception, because
+  a student works with the teacher's topics. `question_topics` checks that the
+  student can see the topic. Tasks, flashcards and questions only store its id,
+  which reveals nothing about it.
+- **Stars** (`topic_stats`) are written by the server only.
+- **The role** is set by `complete_onboarding()`, once. There is no update grant
+  on it. Server code reads it from `profiles`, never from the login token.
+- **Answers** are in `exam_answer_keys`. A student can read exam questions only
+  after the server starts their attempt, and answers only after they submit. Both stay readable afterwards, even
+  outside the class, so that students keep their results. Phase 8 must decide
+  whether a class exam should hold back answers until it closes.
+- **Files** are in the private bucket `documents` as `<user id>/<file>`: 10 MB
+  each, never replaced. Uploads stop once a person has stored 50 MB; the check runs
+  before each upload, so the last ones can go a little over. Signed upload links
+  are refused, because they would skip that check. Files must be deleted through the
+  Storage API, because SQL would leave them behind.
+- **Embeddings** have 768 dimensions. There is no vector index on purpose: a
+  search covers one user's or class's chunks, where an exact scan is fast.
+
+## Deleting
+
+| Deleted                 | What happens                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| Account                 | The profile with every row, then the files, then the login. `ai_usage` stays, unnamed |
+| Teacher's account/class | Members and attempts go; syllabi and exams of a deleted class stay with the owner     |
+| Subject                 | Its syllabi, documents and papers                                                     |
+| Document                | Its chunks. The paper with the reviewed questions stays                               |
+| Topic                   | Its matches and stars. Tasks, flashcards and questions stay without a topic           |
+
+## Trade-off: emails are not confirmed
+
+Supabase's free email service sends about 2 messages an hour, and only to
+project members, so confirmation is off. Anyone can therefore sign up with an
+address that is not theirs. What limits the damage:
+
+- At the first Google login to an account, any older password is replaced and all
+  sessions end (`src/lib/auth/google.ts`), so whoever registered the address
+  first is locked out. An access token they already hold works for up to an hour.
+- What they entered before, such as the role, stays. The real owner can delete the
+  account and start again.
+- An address owner who never uses Google cannot reclaim it without an email
+  service. Turn confirmation on when one is set up.

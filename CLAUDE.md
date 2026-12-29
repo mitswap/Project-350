@@ -13,6 +13,9 @@ plus the current phase before working. One phase per session, using the Phase Lo
 - `npm run format`: fix formatting
 - `npm run test:unit`, `test:db`, `test:e2e` (needs `npm run build` first)
 - `npx supabase migration new <name>`: new migration file
+- `npx supabase db push --remote`: apply migrations to easyprep-dev, then
+  `npm run db:types` to update the TypeScript types
+- `npm run seed`: demo teacher and student in easyprep-dev (needs `SEED_PASSWORD`)
 - `npm run lighthouse`: mobile scores for the built landing page
 
 ## Architecture
@@ -22,7 +25,12 @@ plus the current phase before working. One phase per session, using the Phase Lo
   shown at `/styleguide` (a `.dev.tsx` page, so it exists only in `npm run dev`).
 - `src/lib/env.ts`: the list of environment variables, checked at build and at
   server start. Add new ones there and in `.env.example`.
-- `supabase/migrations`: the only way to change the database.
+- `src/proxy.ts`: refreshes logins and redirects. Not the security check: every page
+  and action calls `requireRole` or `requireProfile` (`src/lib/auth/viewer.ts`).
+- `src/lib/supabase`: `server` acts as the user, `browser` runs in the page, `admin`
+  skips RLS and is for server code that has already checked the user.
+- `supabase/migrations`: the only way to change the database. A new table needs
+  RLS, grants, and rows in `scripts/seed-class.ts`; see `docs/DATABASE.md`.
 - `tests/db`: real-database tests. `tests/e2e`: Playwright against the production build.
 - `tests/support/test-target.ts`: refuses any hosted database except the dev project.
 - `scripts/verify.ts`: runs the checks; `scripts/check-secrets.ts`: scans repo and bundle.
@@ -53,4 +61,4 @@ Also: only `src/lib/ai/` may import an AI SDK. Tests use `AI_MODE=mock`. Never u
 - TypeScript stays below 6.1 and ESLint at 9 until `eslint-config-next` and its
   plugins support newer versions.
 - Status: `docs/PROGRESS.md`. Bugs: `docs/ISSUES.md`. Quotas: `docs/LIMITS.md`.
-  Owner setup: `docs/SETUP.md`.
+  Owner setup: `docs/SETUP.md`. Schema: `docs/DATABASE.md`.

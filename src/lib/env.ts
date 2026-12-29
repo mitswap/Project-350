@@ -20,6 +20,10 @@ const envSchema = z
     AI_MODE: z.enum(["mock", "live"], {
       error: 'must be "mock" or "live". Use "mock" unless testing real AI.',
     }),
+    /** "on" once Supabase can send email. See docs/SETUP.md. */
+    PASSWORD_RESET_EMAIL: z
+      .enum(["on", "off", ""], { error: 'must be "on" or "off".' })
+      .optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
     GROQ_API_KEY: z.string().optional(),
     AI_MODEL_MAIN: z.string().optional(),

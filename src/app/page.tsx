@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { HeroScene } from "@/components/landing/hero-scene";
 import { HeroStill } from "@/components/landing/hero-still";
 import { StarDemo } from "@/components/landing/star-demo";
@@ -94,7 +95,7 @@ const FAQ = [
   {
     question: "Can I sign up now?",
     answer:
-      "Not yet. EasyPrep is a university project that is still being built. The star rating demo on this page works today; accounts and uploads are not open.",
+      "Yes. You can create a student or teacher account today. EasyPrep is a university project that is still being built, so uploads, chat and exams are not open yet. The star rating demo on this page works without an account.",
   },
   {
     question: "Do the stars predict my exam?",
@@ -190,6 +191,9 @@ export default function HomePage() {
             ))}
           </ul>
         </nav>
+        <Button asChild variant="ghost" className="px-3">
+          <Link href="/login">Log in</Link>
+        </Button>
       </SiteHeader>
 
       <main id="main" className="mx-auto w-full gutter max-w-6xl">
@@ -204,14 +208,14 @@ export default function HomePage() {
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild>
-                <a href="#demo">Try the star demo</a>
+                <Link href="/signup">Create an account</Link>
               </Button>
               <Button asChild variant="glass">
-                <a href="#how">How it works</a>
+                <a href="#demo">Try the star demo</a>
               </Button>
             </div>
             <p className="text-base text-muted">
-              University project in progress. The demo works today; accounts and
+              University project in progress. Accounts and the demo work today;
               uploads are not open yet.
             </p>
           </div>
