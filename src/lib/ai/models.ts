@@ -43,10 +43,15 @@ export function toModelError(error: unknown): ModelError {
     ) {
       return new ModelError("daily_quota", "The daily limit is used up");
     }
-    return new ModelError(
-      error.isRetryable ? "retryable" : "refused",
-      `Status ${error.statusCode ?? "unknown"}`,
-    );
+    const failure =
+      error.statusCode === 429
+        ? "rate_limit"
+        : error.isRetryable
+          ? "retryable"
+          : error.statusCode === 400 || error.statusCode === 422
+            ? "bad_input"
+            : "refused";
+    return new ModelError(failure, `Status ${error.statusCode ?? "unknown"}`);
   }
   // Timeouts and broken connections. The name only: a message may quote input.
   return new ModelError(

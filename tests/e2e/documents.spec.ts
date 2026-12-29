@@ -65,6 +65,8 @@ test("a first upload: notice, text PDF, review, save and delete", async ({
 
   // No upload before the notice about AI is accepted.
   await expect(page.getByLabel("Syllabus file")).toHaveCount(0);
+  // Typing uses no AI, so it needs no notice.
+  await expect(button(page, /type it by hand/).first()).toBeVisible();
   await inspect(page, "subject-notice");
   await button(page, "I understand").click();
   await expect(text(page, "Add question papers")).toBeVisible();

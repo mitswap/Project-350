@@ -21,6 +21,7 @@ import { uploadFile } from "@/lib/documents/upload";
 import { cn } from "@/lib/utils";
 
 const ACCEPT = Object.keys(FILE_TYPES).join(",");
+const MAX_AT_ONCE = 20;
 const FAILED = "That did not work. Check your connection and try again.";
 
 type Upload = {
@@ -62,14 +63,26 @@ export function AddDocument({ subjectId, kind }: AddTarget) {
   const isPaper = kind === "paper";
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [leftOut, setLeftOut] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const files = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const hintId = useId();
 
   async function add(list: FileList | null) {
-    const chosen = [...(list ?? [])].slice(0, isPaper ? 20 : 1);
-    if (chosen.length === 0 || isUploading) return;
+    const all = [...(list ?? [])];
+    const limit = isPaper ? MAX_AT_ONCE : 1;
+    if (all.length === 0) return;
+    if (isUploading) {
+      setLeftOut("Wait until these uploads are finished, then add more.");
+      return;
+    }
+    setLeftOut(
+      all.length > limit
+        ? `Only the first ${limit === 1 ? "file was" : `${limit} files were`} added.`
+        : "",
+    );
+    const chosen = all.slice(0, limit);
     const queue = chosen.map((file) => ({
       file,
       id: crypto.randomUUID(),
@@ -173,6 +186,8 @@ export function AddDocument({ subjectId, kind }: AddTarget) {
         </p>
       </Card>
 
+      {leftOut && <Message kind="error">{leftOut}</Message>}
+
       {uploads.length > 0 && (
         <ul aria-live="polite" className="flex flex-col gap-3">
           {uploads.map(
@@ -258,5 +273,34 @@ function TextForm({ target }: { target: AddTarget }) {
         </div>
       </div>
     </Disclosure>
+  );
+}
+
+/** Uses no AI, so it works before the notice about AI is accepted. */
+export function TypeByHand(target: AddTarget) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Button
+        variant="glass"
+        disabled={isPending}
+        onClick={() =>
+          startTransition(async () => {
+            try {
+              const result = await addByHand(target);
+              if ("error" in result) setError(result.error);
+              else router.push(documentPath(result.documentId));
+            } catch {
+              setError(FAILED);
+            }
+          })
+        }
+      >
+        {isPending ? "Opening…" : "Or type it by hand, without AI"}
+      </Button>
+      {error && !isPending && <Message kind="error">{error}</Message>}
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import { USER_DAILY } from "@/lib/ai/limits";
 import type { AddTarget } from "@/lib/documents/actions";
 import { formatMegabytes, MAX_STORED_BYTES } from "@/lib/documents/files";
 import type { getUploadState } from "@/lib/documents/queries";
-import { AddDocument } from "./add-document";
+import { AddDocument, TypeByHand } from "./add-document";
 import { AiNotice } from "./ai-notice";
 
 export type UploadState = Awaited<ReturnType<typeof getUploadState>>;
@@ -22,5 +22,12 @@ export function AddSection({
   state,
   ...target
 }: AddTarget & { state: UploadState }) {
-  return state.hasAcceptedNotice ? <AddDocument {...target} /> : <AiNotice />;
+  return state.hasAcceptedNotice ? (
+    <AddDocument {...target} />
+  ) : (
+    <>
+      <AiNotice />
+      <TypeByHand {...target} />
+    </>
+  );
 }

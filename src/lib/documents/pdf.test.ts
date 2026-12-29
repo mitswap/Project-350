@@ -36,7 +36,7 @@ describe("isReadable", () => {
     ["Bangla", "নিউটনের গতির দ্বিতীয় সূত্রটি লেখ এবং ব্যাখ্যা কর।"],
     ["formulas", "Find x if 3x² + 5 = 17 and y ≤ 2π. Use ∑ and ∫."],
   ])("accepts %s", (_name, text) => {
-    expect(isReadable([text])).toBe(true);
+    expect(isReadable([text.repeat(4)])).toBe(true);
   });
 
   it.each([
@@ -45,13 +45,14 @@ describe("isReadable", () => {
     ["lost letters", "পদাথ\0িব\0ান বা\0ষ\0ক পরীক্ষা এবং আরও"],
     ["private symbols", "\uE001\uE002 some \uE003\uE004 text \uE005 here now"],
   ])("refuses %s", (_name, text) => {
-    expect(isReadable([text])).toBe(false);
+    expect(isReadable([`${text} `.repeat(4)])).toBe(false);
   });
 
-  it("refuses a file in which many pages are only pictures", () => {
-    const page = "A page with enough text to be read.";
-    expect(isReadable([page, page, "", ""])).toBe(false);
-    expect(isReadable([page, page, page, page, page, ""])).toBe(true);
-    expect(isReadable([""])).toBe(false);
+  it("refuses a file if even one page may be a picture", () => {
+    const page = "A page with enough text to be read. ".repeat(5);
+    expect(isReadable([page, page])).toBe(true);
+    expect(isReadable([page, page, page, page, ""])).toBe(false);
+    expect(isReadable([page, "Scanned with a free app"])).toBe(false);
+    expect(isReadable([])).toBe(false);
   });
 });

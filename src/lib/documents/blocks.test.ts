@@ -28,8 +28,8 @@ describe("questions", () => {
       number: "1",
       marks: "5",
     });
-    expect(join("", "3").marks).toBe("3");
-    expect(join("2", "").marks).toBe("2");
+    expect(join("", "3").marks).toBe("");
+    expect(join("2", "").marks).toBe("");
     expect(join("", "").marks).toBe("");
   });
 

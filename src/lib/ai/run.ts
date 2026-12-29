@@ -10,6 +10,8 @@ import type { Task, TaskInput, TaskOutput } from "./tasks";
 const CACHE_DAYS = 30;
 const CALL_TIMEOUT_MS = 100_000;
 const BACKOFF_MS = 2_000;
+/** The limit counts requests per minute, so a short wait would not help. */
+const RATE_LIMIT_BACKOFF_MS = 30_000;
 
 type Context = {
   /** With the secret key: users cannot write the usage log or the cache. */
@@ -58,8 +60,9 @@ export async function runTask<T extends Task>(
       return hit;
     }
 
+    let backoff = BACKOFF_MS;
     for (let attempt = 1; attempt <= (model === main ? 2 : 1); attempt++) {
-      if (attempt > 1) await wait(BACKOFF_MS);
+      if (attempt > 1) await wait(backoff);
       const timeLeft = deadline - Date.now();
       if (timeLeft < 5_000) throw new AiError("ai_busy");
 
@@ -114,9 +117,8 @@ export async function runTask<T extends Task>(
           `AI ${task.name} on ${model.name}: ${failed.failure} (${failed.message})`,
         );
         const unreadable =
-          failed.failure === "invalid_output" ||
-          // Most likely a damaged file, which waiting does not repair.
-          (failed.failure === "refused" && input.file);
+          failed.failure === "invalid_output" || failed.failure === "bad_input";
+        if (failed.failure === "rate_limit") backoff = RATE_LIMIT_BACKOFF_MS;
         problem = unreadable ? "ai_invalid" : "ai_busy";
         if (failed.failure === "daily_quota") {
           await log({ status: "quota_exceeded" });
@@ -125,7 +127,7 @@ export async function runTask<T extends Task>(
           await log({ status: "error" });
         }
         // The same request would be refused again.
-        if (failed.failure === "daily_quota" || failed.failure === "refused") {
+        if (["daily_quota", "refused", "bad_input"].includes(failed.failure)) {
           break;
         }
       }
@@ -159,7 +161,6 @@ async function remember(
   await admin
     .from("ai_cache")
     .delete()
-    .eq("user_id", userId)
     .lt("expires_at", new Date(now).toISOString());
   const { error } = await admin.from("ai_cache").upsert({
     user_id: userId,

@@ -45,10 +45,11 @@ export function joinQuestions(
     text: `${above.text}\n${below.text}`.trim(),
     number: above.number || below.number,
     type: above.type || below.type,
+    // The marks of the whole are known only if those of both parts are.
     marks:
       first !== null && second !== null && !Number.isNaN(first + second)
         ? String(first + second)
-        : above.marks || below.marks,
+        : "",
   };
 }
 

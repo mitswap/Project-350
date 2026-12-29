@@ -26,13 +26,17 @@ export function Progress({
 }) {
   const router = useRouter();
   useEffect(() => {
-    const timer = setInterval(() => router.refresh(), POLL_MS);
+    // Safe to repeat: only one worker can claim a document.
+    const resume = () => {
+      if (isStalled) resumeDocument(id).catch(() => {});
+    };
+    resume();
+    const timer = setInterval(() => {
+      resume();
+      router.refresh();
+    }, POLL_MS);
     return () => clearInterval(timer);
-  }, [router]);
-  useEffect(() => {
-    // After a failure, the next refresh shows the page as it is.
-    if (isStalled) resumeDocument(id).catch(() => {});
-  }, [id, isStalled]);
+  }, [router, id, isStalled]);
 
   const current = STEPS.indexOf(status);
   return (

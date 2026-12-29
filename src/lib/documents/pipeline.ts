@@ -31,7 +31,8 @@ export async function processDocument(
   });
   if (error) throw new Error(`Claiming a document: ${error.message}`);
   const document = data[0];
-  if (!document) return;
+  // Null, or given up after too many stopped workers.
+  if (!document || document.status === "failed") return;
 
   /** Saves a step, unless another worker has taken over in the meantime. */
   const save = async (changes: Changes) => {

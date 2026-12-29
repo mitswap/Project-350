@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   draftProblems,
+  loosePaperSchema,
   paperFromAi,
   paperSchema,
   syllabusFromAi,
@@ -55,6 +56,18 @@ describe("paperFromAi", () => {
       "",
     );
     expect(paperSchema.safeParse(draft).success).toBe(true);
+  });
+});
+
+it("an unfinished number does not stop the draft from being saved", () => {
+  const draft = {
+    examName: null,
+    year: NaN,
+    questions: [{ number: null, body: "x", type: null, marks: NaN }],
+  };
+  expect(loosePaperSchema.parse(draft)).toMatchObject({
+    year: null,
+    questions: [{ marks: null }],
   });
 });
 

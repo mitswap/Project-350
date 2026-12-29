@@ -10,6 +10,15 @@ export { AiError } from "./errors";
 /** True while answers are fixed samples. Pages must say so. */
 export const isMockAi = () => parseEnv(process.env).AI_MODE === "mock";
 
+/** Cached answers repeat what a document said, so they go when it is deleted. */
+export async function forgetAnswers(
+  admin: SupabaseClient<Database>,
+  userId: string,
+) {
+  const { error } = await admin.from("ai_cache").delete().eq("user_id", userId);
+  if (error) console.error("Clearing the AI cache failed:", error.message);
+}
+
 /** The only way for the rest of the app to use AI. */
 export function aiFor(
   admin: SupabaseClient<Database>,

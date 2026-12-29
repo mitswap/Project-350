@@ -71,6 +71,11 @@ export const PROBLEMS = {
     help: "Try again, or use a clearer copy.",
     canRetry: true,
   },
+  crashed: {
+    title: "Reading this file kept stopping",
+    help: "It may be unusually complex. Try again, or upload a simpler copy, such as a photo.",
+    canRetry: true,
+  },
   unknown: {
     title: "Something went wrong",
     help: "Your file is safe. Try again.",

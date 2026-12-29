@@ -71,7 +71,7 @@ export default async function DocumentPage({
         </Message>
       )}
       <Body document={document} userId={viewer.id} />
-      {(status === "review" || status === "ready") && (
+      {status !== "failed" && (
         <div className="flex flex-wrap gap-3">
           {status === "ready" && document.storage_path && (
             <DeleteFileButton id={id} />

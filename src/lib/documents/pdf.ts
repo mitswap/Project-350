@@ -2,6 +2,9 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { DocumentError } from "./errors";
 import { MAX_PAGES } from "./files";
 
+/** Less than this on a page is a header, a watermark or nothing. */
+const MIN_PAGE_TEXT = 100;
+
 /**
  * False for scans, which have no text, and for text that only looks right on
  * paper. Old Bangla fonts (such as SutonnyMJ) store Bangla as Latin letters.
@@ -10,9 +13,10 @@ import { MAX_PAGES } from "./files";
  */
 export function isReadable(pages: string[]): boolean {
   const lengths = pages.map((page) => page.replace(/\s/g, "").length);
-  const blank = lengths.filter((length) => length < 20).length;
-  if (blank > pages.length / 5) return false;
+  // One scanned page among text pages would otherwise be lost without a word.
+  if (lengths.some((length) => length < MIN_PAGE_TEXT)) return false;
 
+  if (pages.length === 0) return false;
   const text = pages.join("").replace(/\s/g, "");
   const share = (pattern: RegExp) =>
     (text.match(pattern)?.length ?? 0) / text.length;

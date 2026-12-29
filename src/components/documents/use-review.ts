@@ -10,6 +10,7 @@ import {
 import { draftProblems } from "@/lib/documents/draft";
 
 const SAVE_AFTER_MS = 1_000;
+const TRY_AGAIN_MS = 5_000;
 
 /**
  * The state of a review: the edits with undo, saving them while the student
@@ -30,29 +31,57 @@ export function useReview<State>({
     state: State;
     past: State[];
   }>({ state: initial, past: [] });
-  const [saving, setSaving] = useState<"saved" | "saving" | "failed">("saved");
+  const [saved, setSaved] = useState(initial);
+  const [failures, setFailures] = useState(0);
   const [result, setResult] = useState<ReviewResult>();
   const [isPending, startTransition] = useTransition();
-  const lastSaved = useRef(initial);
-  const isFinishing = useRef(false);
+  const isSaved = state === saved;
+
+  // Runs again after every edit, every save and every failure, until the last
+  // edit is the saved one. An undo during a save is therefore saved as well.
+  useEffect(() => {
+    if (isSaved || isPending) return;
+    const timer = setTimeout(
+      async () => {
+        const worked = await saveDraft(documentId, toDraft(state)).catch(
+          () => false,
+        );
+        if (worked) setSaved(state);
+        setFailures((count) => (worked ? 0 : count + 1));
+      },
+      failures > 0 ? TRY_AGAIN_MS : SAVE_AFTER_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [documentId, state, isSaved, isPending, failures, toDraft]);
 
   useEffect(() => {
-    if (state === lastSaved.current) return;
-    const timer = setTimeout(async () => {
-      if (isFinishing.current) return;
-      setSaving("saving");
-      const isSaved = await saveDraft(documentId, toDraft(state)).catch(
-        () => false,
-      );
-      if (isSaved) lastSaved.current = state;
-      setSaving(isSaved ? "saved" : "failed");
-    }, SAVE_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [documentId, state, toDraft]);
+    if (isSaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isSaved]);
+
+  // Leaving through a link inside the app gives no such warning, so save then.
+  const unsaved = useRef<State>(null);
+  useEffect(() => {
+    unsaved.current = isSaved || isPending ? null : state;
+  }, [state, isSaved, isPending]);
+  useEffect(
+    () => () => {
+      if (unsaved.current !== null) {
+        saveDraft(documentId, toDraft(unsaved.current)).catch(() => {});
+      }
+    },
+    [documentId, toDraft],
+  );
 
   return {
     state,
-    saving,
+    saving: isSaved
+      ? ("saved" as const)
+      : failures
+        ? ("failed" as const)
+        : ("saving" as const),
     result,
     isPending,
     canUndo: past.length > 0,
@@ -83,7 +112,6 @@ export function useReview<State>({
         return;
       }
       setResult(undefined);
-      isFinishing.current = true;
       startTransition(async () => {
         try {
           // Redirects when it works, so an answer always means a problem.
@@ -93,7 +121,6 @@ export function useReview<State>({
             message: "That did not work. Check your connection and try again.",
           });
         }
-        isFinishing.current = false;
       });
     },
   };

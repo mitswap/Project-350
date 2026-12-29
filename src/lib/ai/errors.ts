@@ -17,7 +17,15 @@ export class AiError extends Error {
 
 /** What went wrong in one request, and so what to try next. */
 export type Failure =
-  "retryable" | "refused" | "daily_quota" | "invalid_output";
+  | "retryable"
+  /** Too many requests in this minute. */
+  | "rate_limit"
+  /** A wrong key or model name. */
+  | "refused"
+  /** The model cannot read what it was sent. */
+  | "bad_input"
+  | "daily_quota"
+  | "invalid_output";
 
 export class ModelError extends Error {
   constructor(

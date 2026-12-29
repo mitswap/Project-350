@@ -411,6 +411,7 @@ export type Database = {
       };
       documents: {
         Row: {
+          attempts: number;
           classroom_id: string | null;
           created_at: string;
           draft: Json | null;
@@ -434,6 +435,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
           classroom_id?: string | null;
           created_at?: string;
           draft?: Json | null;
@@ -456,6 +458,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          attempts?: number;
           classroom_id?: string | null;
           created_at?: string;
           draft?: Json | null;
@@ -1433,6 +1436,7 @@ export type Database = {
       claim_document: {
         Args: { p_document: string; p_owner: string };
         Returns: {
+          attempts: number;
           classroom_id: string | null;
           created_at: string;
           draft: Json | null;

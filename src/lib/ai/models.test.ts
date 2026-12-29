@@ -31,10 +31,11 @@ describe("toModelError", () => {
       "a limit per minute",
       429,
       "GenerateRequestsPerMinutePerProject",
-      "retryable",
+      "rate_limit",
     ],
     ["a broken server", 503, "", "retryable"],
-    ["a bad request", 400, "", "refused"],
+    ["a bad request", 400, "", "bad_input"],
+    ["a wrong key", 403, "", "refused"],
   ])("knows %s", (_name, status, body, failure) => {
     expect(toModelError(apiError(status, body)).failure).toBe(failure);
   });

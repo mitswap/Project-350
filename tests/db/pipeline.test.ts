@@ -173,6 +173,21 @@ describe("one worker at a time", () => {
     });
   });
 
+  it("gives up on a file that stopped three workers, until the next retry", async () => {
+    const id = await add({ source_text: "Stops every worker", attempts: 3 });
+    expect(await process(id)).toMatchObject({
+      status: "failed",
+      error_code: "crashed",
+      processing_started_at: null,
+    });
+    // What "Try again" does.
+    await client
+      .from("documents")
+      .update({ status: "uploaded", attempts: 0 })
+      .eq("id", id);
+    expect((await process(id)).status).toBe("review");
+  });
+
   it("does not touch another person's document or a finished one", async () => {
     const id = await add({ source_text: "Mine" });
     await processDocument(admin, randomUUID(), id);

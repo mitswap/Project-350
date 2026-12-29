@@ -89,6 +89,13 @@ export const syllabusSchema = z.object({
 export type PaperDraft = z.output<typeof paperSchema>;
 export type SyllabusDraft = z.output<typeof syllabusSchema>;
 
+const looseNumber = z
+  .number()
+  .or(z.nan())
+  .nullable()
+  // "5 marks" is not a number yet. It must not stop the rest from being saved.
+  .transform((value) => (Number.isNaN(value) ? null : value));
+
 /**
  * A saved draft may be unfinished: a name can still be missing. It only needs the
  * right shape. Everything else is checked when the student saves the result.
@@ -106,14 +113,14 @@ export const looseSyllabusSchema = z.object({
 });
 export const loosePaperSchema = z.object({
   examName: z.string().max(1000).nullable(),
-  year: z.number().nullable(),
+  year: looseNumber,
   questions: z
     .array(
       z.object({
         number: z.string().max(1000).nullable(),
         body: z.string().max(60_000),
         type: z.enum(typeNames).nullable(),
-        marks: z.number().nullable(),
+        marks: looseNumber,
       }),
     )
     .max(1000),

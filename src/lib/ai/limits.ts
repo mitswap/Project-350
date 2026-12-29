@@ -5,6 +5,6 @@
 export const USER_DAILY = { reading: 40 } as const;
 export type Feature = keyof typeof USER_DAILY;
 
-/** For the whole app: at most a tenth of this can go to one person. */
+/** For the whole app. One person can use a tenth of it, or half of the backup. */
 export const MAIN_MODEL_DAILY = 400;
 export const FALLBACK_MODEL_DAILY = 80;

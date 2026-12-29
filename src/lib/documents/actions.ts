@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
+import { forgetAnswers } from "@/lib/ai";
 import { readForm, type FormState } from "@/lib/account/schemas";
 import { requireRole } from "@/lib/auth/viewer";
 import { adminClient } from "@/lib/supabase/admin";
@@ -170,6 +171,7 @@ export async function deleteSubject(subjectId: string): Promise<FormState> {
     supabase,
     documents?.flatMap(({ storage_path }) => storage_path ?? []) ?? [],
   );
+  await forgetAnswers(adminClient(), userId);
   redirect("/student");
 }
 
@@ -226,18 +228,29 @@ export async function prepareUpload(
   if (existing)
     return { error: "You have already added this one.", duplicateOf: existing };
   if ((await removeOrphans(user)) + size > MAX_STORED_BYTES) {
-    return {
-      error:
-        "Your 50 MB of storage are full. Delete a file you no longer need.",
-    };
+    return { error: STORAGE_FULL };
   }
   return { path: `${user.userId}/${randomUUID()}.${FILE_TYPES[type]}` };
 }
+
+const STORAGE_FULL =
+  "Your 50 MB of storage are full. Delete a file you no longer need.";
 
 const uploadedFile = uploadRequest.extend({
   path: z.string().max(200),
   fileName: z.string(),
 });
+
+/** Not if this very file is registered already, as after a double click. */
+async function removeUnregistered({ userId, supabase }: Student, path: string) {
+  if (!path.startsWith(`${userId}/`)) return;
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id")
+    .eq("storage_path", path)
+    .maybeSingle();
+  if (!data && !error) await removeFiles(supabase, [path]);
+}
 
 /** Records a finished upload and starts reading it. */
 export async function registerUpload(
@@ -248,6 +261,12 @@ export async function registerUpload(
   if (!request.success) return { error: FAILED };
   const { to, size, type, path, fileName, sha256: hash } = request.data;
   if (!(await hasAcceptedNotice(user))) return { error: NEEDS_NOTICE };
+  // Uploads in several tabs can each have seen free space.
+  const files = await listFiles(user.supabase, user.userId);
+  if (files.reduce((sum, file) => sum + file.size, 0) > MAX_STORED_BYTES) {
+    await removeUnregistered(user, path);
+    return { error: STORAGE_FULL };
+  }
 
   const result = await insertDocument(user, to, {
     file_name:
@@ -259,15 +278,7 @@ export async function registerUpload(
     sha256: hash,
   });
   if ("documentId" in result) startProcessing(user.userId, result.documentId);
-  else if (path.startsWith(`${user.userId}/`)) {
-    // Not if this very file is already registered, as after a double click.
-    const { data } = await user.supabase
-      .from("documents")
-      .select("id")
-      .eq("storage_path", path)
-      .maybeSingle();
-    if (!data) await removeFiles(user.supabase, [path]);
-  }
+  else await removeUnregistered(user, path);
   return result;
 }
 
@@ -352,7 +363,7 @@ export async function retryDocument(documentId: string) {
   // Leaves "failed" before the page refreshes, so that it shows the progress.
   const { error } = await supabase
     .from("documents")
-    .update({ status: "uploaded", processing_started_at: null })
+    .update({ status: "uploaded", processing_started_at: null, attempts: 0 })
     .match({ ...key, status: "failed" });
   if (error) throw new Error(error.message);
   startProcessing(userId, key.id);
@@ -392,13 +403,14 @@ export async function saveDraft(
     .safeParse(draft);
   if (!parsed.success) return false;
   const kind = "questions" in parsed.data ? "paper" : "syllabus";
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("documents")
     .update({ draft: parsed.data })
     .match({ id: id.parse(documentId), owner_id: userId, kind })
-    .eq("status", "review");
+    .eq("status", "review")
+    .select("id");
   if (error) console.error("Saving a draft failed:", error.message);
-  return !error;
+  return !error && data.length > 0;
 }
 
 export type ReviewResult = {
@@ -414,10 +426,16 @@ export async function finishReview(
   const { userId, supabase } = await student();
   const { data: document } = await supabase
     .from("documents")
-    .select("kind, subject_id")
+    .select("kind, subject_id, status")
     .match({ id: id.parse(documentId), owner_id: userId })
     .maybeSingle();
   if (!document) return { message: "This document no longer exists." };
+  if (document.status !== "review") {
+    return {
+      message:
+        "This was already saved, perhaps in another tab. Reload the page.",
+    };
+  }
 
   const schema = document.kind === "paper" ? paperSchema : syllabusSchema;
   const parsed = schema.safeParse(draft);
@@ -470,6 +488,7 @@ export async function deleteDocument(documentId: string): Promise<FormState> {
   if (document.storage_path) {
     await removeFiles(supabase, [document.storage_path]);
   }
+  await forgetAnswers(adminClient(), userId);
   redirect(
     document.subject_id
       ? `/student/subjects/${document.subject_id}`

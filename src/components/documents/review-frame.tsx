@@ -13,7 +13,8 @@ type Review = ReturnType<typeof useReview<unknown>>;
 const SAVING = {
   saved: "Your edits are saved as a draft.",
   saving: "Saving your edits…",
-  failed: "Your last edits are not saved yet. Check your connection.",
+  failed:
+    "Your last edits are not saved yet. Check your connection, or reload the page.",
 };
 
 /** What both editors share: the list, adding, undo, and the final button. */
