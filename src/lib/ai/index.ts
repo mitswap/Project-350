@@ -1,0 +1,32 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { parseEnv } from "@/lib/env";
+import type { Database } from "@/lib/supabase/database.types";
+import { modelsFor } from "./models";
+import { runTask } from "./run";
+import { STRUCTURE_PAPER, STRUCTURE_SYLLABUS, TRANSCRIBE } from "./tasks";
+
+export { AiError } from "./errors";
+
+/** True while answers are fixed samples. Pages must say so. */
+export const isMockAi = () => parseEnv(process.env).AI_MODE === "mock";
+
+/** The only way for the rest of the app to use AI. */
+export function aiFor(
+  admin: SupabaseClient<Database>,
+  userId: string,
+  deadline: number,
+) {
+  const context = {
+    admin,
+    userId,
+    deadline,
+    models: modelsFor(parseEnv(process.env)),
+  };
+  return {
+    readFile: (bytes: Uint8Array, mediaType: string) =>
+      runTask(TRANSCRIBE, { file: { bytes, mediaType } }, context),
+    readSyllabus: (text: string) =>
+      runTask(STRUCTURE_SYLLABUS, { text }, context),
+    readPaper: (text: string) => runTask(STRUCTURE_PAPER, { text }, context),
+  };
+}

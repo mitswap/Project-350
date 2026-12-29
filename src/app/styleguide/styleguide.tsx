@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip, Chips } from "@/components/ui/chips";
 import { Disclosure } from "@/components/ui/disclosure";
-import { Field } from "@/components/ui/field";
+import { Field, TextAreaField } from "@/components/ui/field";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { StarRating } from "@/components/ui/star-rating";
 import { LoadingPanel, StatePanel } from "@/components/ui/state-panel";
 import { TaskTick } from "@/components/ui/task-tick";
@@ -99,6 +100,8 @@ export function Styleguide() {
             defaultValue="20x4"
             error="Enter a year such as 2024."
           />
+          <TextAreaField label="Topics" hint="One topic on each line." />
+          <ProgressBar value={0.6} label="Uploading a sample" />
         </div>
       </Block>
 

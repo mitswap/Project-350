@@ -95,7 +95,7 @@ const FAQ = [
   {
     question: "Can I sign up now?",
     answer:
-      "Yes. You can create a student or teacher account today. EasyPrep is a university project that is still being built, so uploads, chat and exams are not open yet. The star rating demo on this page works without an account.",
+      "Yes. You can create a student or teacher account today. EasyPrep is a university project that is still being built, so star ratings for your own papers, chat and exams are not open yet. Students can already upload papers and a syllabus and check what was read from them. The star rating demo on this page works without an account.",
   },
   {
     question: "Do the stars predict my exam?",
@@ -215,8 +215,8 @@ export default function HomePage() {
               </Button>
             </div>
             <p className="text-base text-muted">
-              University project in progress. Accounts and the demo work today;
-              uploads are not open yet.
+              University project in progress. You can upload papers and try the
+              demo today; ratings for your own papers are not open yet.
             </p>
           </div>
           <HeroScene>

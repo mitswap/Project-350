@@ -1,5 +1,25 @@
 # Progress
 
+## Phase 3: Upload and extraction. IN PROGRESS (started 2026-12-29)
+
+### Plan
+
+- **Files:** `src/lib/ai` (models, fallback, cache, quota, usage log, mock),
+  `src/lib/documents` (file checks, PDF text, pipeline, draft rules), student pages
+  for subjects and documents, the uploader and the review editor.
+- **Pipeline:** the browser uploads straight to Storage. The server then reads the
+  file into text (`extracting`), turns the text into a draft (`structuring`) and
+  waits for the student (`review`). Each step is saved, so a stopped job continues
+  from its last step. Scans take two AI calls, text files one.
+- **Database:** working columns on `documents`, the AI notice on `profiles`, and
+  functions to claim a document, claim an AI call and save a reviewed draft.
+- **Tests:** file checks, fallback chain, draft rules, quota and claims under
+  concurrency, and browser journeys for a text PDF, a scan, a Bangla file, every
+  bad file, a closed browser and malformed AI output.
+- **Risks:** real AI needs the owner's keys; old Bangla PDFs hold unreadable text;
+  the free daily limits are not published.
+- **Owner:** `SETUP.md` section 7 (AI keys).
+
 ## Phase 2: Database, login and roles. COMPLETE (2026-12-29)
 
 ### Plan

@@ -413,13 +413,17 @@ export type Database = {
         Row: {
           classroom_id: string | null;
           created_at: string;
+          draft: Json | null;
           error_code: string | null;
+          extracted_text: string | null;
           file_name: string;
           id: string;
           kind: Database["public"]["Enums"]["document_kind"];
           mime_type: string | null;
           owner_id: string;
           page_count: number | null;
+          processing_started_at: string | null;
+          processing_token: string | null;
           sha256: string;
           size_bytes: number | null;
           source_text: string | null;
@@ -432,13 +436,17 @@ export type Database = {
         Insert: {
           classroom_id?: string | null;
           created_at?: string;
+          draft?: Json | null;
           error_code?: string | null;
+          extracted_text?: string | null;
           file_name: string;
           id?: string;
           kind: Database["public"]["Enums"]["document_kind"];
           mime_type?: string | null;
           owner_id: string;
           page_count?: number | null;
+          processing_started_at?: string | null;
+          processing_token?: string | null;
           sha256: string;
           size_bytes?: number | null;
           source_text?: string | null;
@@ -450,13 +458,17 @@ export type Database = {
         Update: {
           classroom_id?: string | null;
           created_at?: string;
+          draft?: Json | null;
           error_code?: string | null;
+          extracted_text?: string | null;
           file_name?: string;
           id?: string;
           kind?: Database["public"]["Enums"]["document_kind"];
           mime_type?: string | null;
           owner_id?: string;
           page_count?: number | null;
+          processing_started_at?: string | null;
+          processing_token?: string | null;
           sha256?: string;
           size_bytes?: number | null;
           source_text?: string | null;
@@ -913,6 +925,7 @@ export type Database = {
       profiles: {
         Row: {
           adult_confirmed_at: string;
+          ai_notice_at: string | null;
           created_at: string;
           id: string;
           language: Database["public"]["Enums"]["app_language"];
@@ -924,6 +937,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           adult_confirmed_at: string;
+          ai_notice_at?: string | null;
           created_at?: string;
           id: string;
           language?: Database["public"]["Enums"]["app_language"];
@@ -934,6 +948,7 @@ export type Database = {
         };
         Update: {
           adult_confirmed_at?: string;
+          ai_notice_at?: string | null;
           created_at?: string;
           id?: string;
           language?: Database["public"]["Enums"]["app_language"];
@@ -1404,6 +1419,48 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      ai_calls_today: { Args: { p_feature: string }; Returns: number };
+      claim_ai_call: {
+        Args: {
+          p_feature: string;
+          p_model: string;
+          p_model_limit: number;
+          p_user: string;
+          p_user_limit: number;
+        };
+        Returns: Record<string, unknown>;
+      };
+      claim_document: {
+        Args: { p_document: string; p_owner: string };
+        Returns: {
+          classroom_id: string | null;
+          created_at: string;
+          draft: Json | null;
+          error_code: string | null;
+          extracted_text: string | null;
+          file_name: string;
+          id: string;
+          kind: Database["public"]["Enums"]["document_kind"];
+          mime_type: string | null;
+          owner_id: string;
+          page_count: number | null;
+          processing_started_at: string | null;
+          processing_token: string | null;
+          sha256: string;
+          size_bytes: number | null;
+          source_text: string | null;
+          status: Database["public"]["Enums"]["document_status"];
+          storage_path: string | null;
+          subject_id: string | null;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "documents";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       complete_onboarding: {
         Args: {
           p_is_adult: boolean;
@@ -1415,6 +1472,14 @@ export type Database = {
         Returns: undefined;
       };
       health_check: { Args: Record<PropertyKey, never>; Returns: boolean };
+      save_paper: {
+        Args: { p_document: string; p_draft: Json };
+        Returns: undefined;
+      };
+      save_syllabus: {
+        Args: { p_document: string; p_draft: Json };
+        Returns: string;
+      };
     };
     Enums: {
       ai_call_status: "success" | "cached" | "error" | "quota_exceeded";
