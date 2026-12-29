@@ -16,15 +16,15 @@
 
 ### Exit check
 
-| Done when                                  | Status       | Evidence                                                                                                                 |
-| ------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Email login works on the live site         | NOT VERIFIED | Works against easyprep-dev: `account.spec.ts`. Check the live site after the merge                                       |
-| Google login works on the live site        | BLOCKED      | Needs the owner's Google client. Only its failure paths and `google.test.ts` have been tested                            |
-| User A cannot reach user B's rows or files | PASS         | `isolation.test.ts` tries to read, add, change and delete in every table that the API lists; `files.test.ts`             |
-| Students cannot open teacher pages or APIs | PASS         | `account.spec.ts`: "a student sets up, edits and leaves"; `roles.test.ts`: "a student cannot write to any teacher table" |
-| Users cannot change their own role         | PASS         | `roles.test.ts`: "sets the role once and never lets the user change it"                                                  |
-| Logged-out users are redirected correctly  | PASS         | `account.spec.ts`: "logged-out visitors are sent to the login page"                                                      |
-| CI is green                                | NOT VERIFIED | Runs on the pull request                                                                                                 |
+| Done when                                  | Status  | Evidence                                                                                                                           |
+| ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Email login works on the live site         | PASS    | Live site, 390 px: signed up, onboarded, kept out of `/teacher`, logged out and in, deleted the account; it could not log in again |
+| Google login works on the live site        | BLOCKED | Needs the owner's Google client. Only its failure paths and `google.test.ts` have been tested                                      |
+| User A cannot reach user B's rows or files | PASS    | `isolation.test.ts` tries to read, add, change and delete in every table that the API lists; `files.test.ts`                       |
+| Students cannot open teacher pages or APIs | PASS    | `account.spec.ts`: "a student sets up, edits and leaves"; `roles.test.ts`: "a student cannot write to any teacher table"           |
+| Users cannot change their own role         | PASS    | `roles.test.ts`: "sets the role once and never lets the user change it"                                                            |
+| Logged-out users are redirected correctly  | PASS    | `account.spec.ts`: "logged-out visitors are sent to the login page"                                                                |
+| CI is green                                | PASS    | Pull request 3 (run 10) and `main` (run 11, 05b6c60), including the production migration                                           |
 
 `npm run verify` passes: 110 unit, 25 database and 60 browser tests. There are no
 teacher HTTP endpoints yet, so "teacher APIs" means the database API.
