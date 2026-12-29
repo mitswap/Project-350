@@ -87,7 +87,7 @@ Do steps 1 and 2 in **both** Supabase projects.
    | easyprep-dev  | `http://localhost:3000`     | `http://localhost:3000/**` and `https://*-<your Vercel account>.vercel.app/**` |
    | easyprep-prod | the live address of the app | `<live address>/auth/callback**`                                               |
 
-### Google
+### Google (optional, not used now)
 
 1. Open <https://console.cloud.google.com>, create a project and do **not** add billing.
 2. Open **Google Auth Platform**. Fill in Branding (app name, your email). Under

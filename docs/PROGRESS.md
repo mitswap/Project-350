@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 2: Database, login and roles. WAITING FOR THE OWNER (2026-12-29)
+## Phase 2: Database, login and roles. COMPLETE (2026-12-29)
 
 ### Plan
 
@@ -19,7 +19,7 @@
 | Done when                                  | Status  | Evidence                                                                                                                           |
 | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Email login works on the live site         | PASS    | Live site, 390 px: signed up, onboarded, kept out of `/teacher`, logged out and in, deleted the account; it could not log in again |
-| Google login works on the live site        | BLOCKED | Needs the owner's Google client. Only its failure paths and `google.test.ts` have been tested                                      |
+| Google login works on the live site        | DROPPED | Owner decision, 2026-12-29: email and password only. See below                                                                     |
 | User A cannot reach user B's rows or files | PASS    | `isolation.test.ts` tries to read, add, change and delete in every table that the API lists; `files.test.ts`                       |
 | Students cannot open teacher pages or APIs | PASS    | `account.spec.ts`: "a student sets up, edits and leaves"; `roles.test.ts`: "a student cannot write to any teacher table"           |
 | Users cannot change their own role         | PASS    | `roles.test.ts`: "sets the role once and never lets the user change it"                                                            |
@@ -30,6 +30,13 @@
 teacher HTTP endpoints yet, so "teacher APIs" means the database API.
 
 "Forgot password" was not tested with real email: only that it is hidden while off.
+
+### Decision: no Google login (2026-12-29)
+
+The owner chose email and password only, although `MASTER_PROMPT.md` asks for both.
+Later phases and the Phase 10 audit must not count Google as missing. The code stays,
+untested against real Google, and its button is hidden while Google is off in
+Supabase. To add it later, follow the optional steps in `SETUP.md`.
 
 ### Independent review (2026-12-29)
 
@@ -44,6 +51,10 @@ see it, and students keep access to an exam they have taken.
 - Phase 4: only the server can write `topic_stats`.
 - Phase 7: add the function for joining a class; nobody can insert members today.
 - Phase 8: attempts have no write grants. Decide when a class exam shows its answers.
+
+### Next
+
+Phase 3: upload and extraction, on the `phase-3-upload` branch.
 
 ## Phase 1: Design system and landing page. COMPLETE (2026-12-29)
 
