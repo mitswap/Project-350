@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 3: Upload and extraction. BUILT, waiting for CI and the merge (2026-12-29)
+## Phase 3: Upload and extraction. COMPLETE (2026-12-29)
 
 ### Plan
 
@@ -25,14 +25,14 @@
 Tests use mock AI, which returns fixed answers. They prove the route of each file, not
 how well real AI reads it.
 
-| Done when                                   | Status             | Evidence                                                                                                                                       |
-| ------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Text PDF, scan and Bangla sample to `ready` | PASS (mock)        | `documents.spec.ts`: "a first upload" and "closing the browser does not lose a scan or a Bangla paper"                                         |
-| The same with real AI                       | PASS (to `review`) | Run by hand with Groq alone: text PDF, scanned PDF, photo and Bangla PDF each gave a correct list of questions. Bangla had a few wrong letters |
-| Bad files give clear errors                 | PASS               | "bad files are explained": wrong type, oversized, empty, password, damaged                                                                     |
-| Closing the browser does not lose the job   | PASS               | "closing the browser ...", and "a job whose server was stopped continues when the page opens"                                                  |
-| Malformed AI output is handled safely       | PASS               | `ai.test.ts`: "reports answers in the wrong form"; "AI trouble is explained, and the student can go on by hand"                                |
-| CI is green, and the live site works        | NOT VERIFIED       | After the pull request and its merge                                                                                                           |
+| Done when                                   | Status             | Evidence                                                                                                                                                                                                                           |
+| ------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text PDF, scan and Bangla sample to `ready` | PASS (mock)        | `documents.spec.ts`: "a first upload" and "closing the browser does not lose a scan or a Bangla paper"                                                                                                                             |
+| The same with real AI                       | PASS (to `review`) | Run by hand with Groq alone: text PDF, scanned PDF, photo and Bangla PDF each gave a correct list of questions. Bangla had a few wrong letters                                                                                     |
+| Bad files give clear errors                 | PASS               | "bad files are explained": wrong type, oversized, empty, password, damaged                                                                                                                                                         |
+| Closing the browser does not lose the job   | PASS               | "closing the browser ...", and "a job whose server was stopped continues when the page opens"                                                                                                                                      |
+| Malformed AI output is handled safely       | PASS               | `ai.test.ts`: "reports answers in the wrong form"; "AI trouble is explained, and the student can go on by hand"                                                                                                                    |
+| CI is green, and the live site works        | PASS               | Pull request 4 and `main` (34da4b4), including the production migration. Live site, 390 px, real AI: a text PDF, a photo and a Bangla PDF were uploaded, read and saved, then the account was deleted. Bangla had one wrong letter |
 
 `npm run verify` passes: 161 unit, 53 database and 74 browser tests.
 
@@ -56,6 +56,10 @@ at once and pass 50 MB (Phase 9, rate limits).
 - Phase 4: the syllabus in use is the highest version of its subject.
 - Phase 5: `documents.extracted_text` holds the text for the chat, also for scans.
 - Phase 7: `src/lib/documents` can serve teachers; its actions allow only students now.
+
+### Next
+
+Phase 4, on a new branch.
 
 ## Phase 2: Database, login and roles. COMPLETE (2026-12-29)
 
