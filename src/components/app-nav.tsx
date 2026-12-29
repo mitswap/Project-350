@@ -3,24 +3,25 @@
 import { House, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { BottomNav } from "./ui/bottom-nav";
 import { Button } from "./ui/button";
 
 const LABEL = "Main menu";
 
-function useItems(home: string) {
-  const pathname = usePathname();
-  return [
+type MenuProps = { home: string; pathname?: string };
+
+const itemsFor = ({ home, pathname }: MenuProps) =>
+  [
     { href: home, label: "Home", Icon: House },
     { href: "/profile", label: "Profile", Icon: UserRound },
   ].map((item) => ({ ...item, current: pathname === item.href }));
-}
 
-export function AppTopNav({ home }: { home: string }) {
+function TopMenu(props: MenuProps) {
   return (
     <nav aria-label={LABEL} className="hidden md:block">
       <ul className="flex">
-        {useItems(home).map(({ href, label, current }) => (
+        {itemsFor(props).map(({ href, label, current }) => (
           <li key={href}>
             <Button asChild variant="ghost">
               <Link
@@ -38,6 +39,26 @@ export function AppTopNav({ home }: { home: string }) {
   );
 }
 
-export function AppBottomNav({ home }: { home: string }) {
-  return <BottomNav items={useItems(home)} label={LABEL} />;
+const BottomMenu = (props: MenuProps) => (
+  <BottomNav items={itemsFor(props)} label={LABEL} />
+);
+
+/**
+ * The address of a page such as /student/subjects/[id] is not known when its
+ * frame is prepared. The menu works at once, and marks the page a moment later.
+ */
+function withPathname(Menu: (props: MenuProps) => React.ReactNode) {
+  function Current({ home }: { home: string }) {
+    return <Menu home={home} pathname={usePathname()} />;
+  }
+  return function AppMenu({ home }: { home: string }) {
+    return (
+      <Suspense fallback={<Menu home={home} />}>
+        <Current home={home} />
+      </Suspense>
+    );
+  };
 }
+
+export const AppTopNav = withPathname(TopMenu);
+export const AppBottomNav = withPathname(BottomMenu);

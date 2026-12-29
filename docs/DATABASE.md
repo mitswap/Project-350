@@ -73,21 +73,33 @@ erDiagram
   whether a class exam should hold back answers until it closes.
 - **Files** are in the private bucket `documents` as `<user id>/<file>`: 10 MB
   each, never replaced. Uploads stop once a person has stored 50 MB; the check runs
-  before each upload, so the last ones can go a little over. Signed upload links
+  before each upload, so the last ones can go a little over. The app removes what is
+  over 50 MB when it registers a file, but somebody who calls the Storage API directly
+  could still upload several at once (Phase 9: rate limits). Signed upload links
   are refused, because they would skip that check. Files must be deleted through the
   Storage API, because SQL would leave them behind.
+- **Reading a document** (`src/lib/documents/pipeline.ts`): `claim_document()` lets one
+  worker at a time work on it, for 330 seconds, and gives up after three stopped ones. Each step is saved, so the next worker
+  continues where the last one stopped. `draft` holds the unreviewed result until
+  `save_paper()` or `save_syllabus()` stores all of it, once.
+- **AI quota:** `claim_ai_call()` counts and reserves a request in one step, for the
+  user and for the model. The day starts at midnight Pacific time, like Google's.
+- **Which syllabus counts:** the one with the highest version of its subject.
+- **AI cache:** each answer is kept for 30 days, for its user only. Deleting a document,
+  a subject or the account clears it.
 - **Embeddings** have 768 dimensions. There is no vector index on purpose: a
   search covers one user's or class's chunks, where an exact scan is fast.
 
 ## Deleting
 
-| Deleted                 | What happens                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| Account                 | The profile with every row, then the files, then the login. `ai_usage` stays, unnamed |
-| Teacher's account/class | Members and attempts go; syllabi and exams of a deleted class stay with the owner     |
-| Subject                 | Its syllabi, documents and papers                                                     |
-| Document                | Its chunks. The paper with the reviewed questions stays                               |
-| Topic                   | Its matches and stars. Tasks, flashcards and questions stay without a topic           |
+| Deleted                 | What happens                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| Account                 | The profile with every row, then the files, then the login. `ai_usage` stays, unnamed  |
+| Teacher's account/class | Members and attempts go; syllabi and exams of a deleted class stay with the owner      |
+| Subject                 | Its syllabi, documents and papers                                                      |
+| Document (database)     | Its chunks. The paper with the reviewed questions stays                                |
+| Document (in the app)   | Also its paper or syllabus, and the file. "Delete only the file" keeps everything else |
+| Topic                   | Its matches and stars. Tasks, flashcards and questions stay without a topic            |
 
 ## Trade-off: emails are not confirmed
 

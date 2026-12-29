@@ -1,6 +1,63 @@
 # Progress
 
-## Phase 2: Database, login and roles. WAITING FOR THE OWNER (2026-12-29)
+## Phase 3: Upload and extraction. BUILT, waiting for CI and the merge (2026-12-29)
+
+### Plan
+
+- **Files:** `src/lib/ai` (models, fallback, cache, quota, usage log, mock),
+  `src/lib/documents` (file checks, PDF text, pipeline, draft rules), student pages
+  for subjects and documents, the uploader and the review editor.
+- **Pipeline:** the browser uploads straight to Storage. The server then reads the
+  file into text (`extracting`), turns the text into a draft (`structuring`) and
+  waits for the student (`review`). Each step is saved, so a stopped job continues
+  from its last step. Scans take two AI calls, text files one.
+- **Database:** working columns on `documents`, the AI notice on `profiles`, and
+  functions to claim a document, claim an AI call and save a reviewed draft.
+- **Tests:** file checks, fallback chain, draft rules, quota and claims under
+  concurrency, and browser journeys for a text PDF, a scan, a Bangla file, every
+  bad file, a closed browser and malformed AI output.
+- **Risks:** real AI needs the owner's keys; old Bangla PDFs hold unreadable text;
+  the free daily limits are not published.
+- **Owner:** `SETUP.md` section 7 (AI keys).
+
+### Exit check
+
+Tests use mock AI, which returns fixed answers. They prove the route of each file, not
+how well real AI reads it.
+
+| Done when                                   | Status             | Evidence                                                                                                                                       |
+| ------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text PDF, scan and Bangla sample to `ready` | PASS (mock)        | `documents.spec.ts`: "a first upload" and "closing the browser does not lose a scan or a Bangla paper"                                         |
+| The same with real AI                       | PASS (to `review`) | Run by hand with Groq alone: text PDF, scanned PDF, photo and Bangla PDF each gave a correct list of questions. Bangla had a few wrong letters |
+| Bad files give clear errors                 | PASS               | "bad files are explained": wrong type, oversized, empty, password, damaged                                                                     |
+| Closing the browser does not lose the job   | PASS               | "closing the browser ...", and "a job whose server was stopped continues when the page opens"                                                  |
+| Malformed AI output is handled safely       | PASS               | `ai.test.ts`: "reports answers in the wrong form"; "AI trouble is explained, and the student can go on by hand"                                |
+| CI is green, and the live site works        | NOT VERIFIED       | After the pull request and its merge                                                                                                           |
+
+`npm run verify` passes: 161 unit, 53 database and 74 browser tests.
+
+### Decision: Groq without Google (2026-12-29)
+
+Google refuses the owner's project its free tier, and billing is not allowed. The owner
+chose Groq. Scans are sent as one picture per page, at most 5 pages. Google is used first
+if it ever gets a working key. Phase 5 needs a free way to make embeddings, or text search
+alone.
+
+### Independent review (2026-12-29)
+
+Fourteen findings, none critical or high. Thirteen are handled, including scanned pages
+that were lost in mixed PDFs, edits that were not saved, and files that restarted for
+ever. Partly open: somebody who calls the Storage API directly can upload several files
+at once and pass 50 MB (Phase 9, rate limits).
+
+### Notes for later phases
+
+- Several photos of one exam count as several papers. The upload form says so.
+- Phase 4: the syllabus in use is the highest version of its subject.
+- Phase 5: `documents.extracted_text` holds the text for the chat, also for scans.
+- Phase 7: `src/lib/documents` can serve teachers; its actions allow only students now.
+
+## Phase 2: Database, login and roles. COMPLETE (2026-12-29)
 
 ### Plan
 
@@ -16,20 +73,27 @@
 
 ### Exit check
 
-| Done when                                  | Status       | Evidence                                                                                                                 |
-| ------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Email login works on the live site         | NOT VERIFIED | Works against easyprep-dev: `account.spec.ts`. Check the live site after the merge                                       |
-| Google login works on the live site        | BLOCKED      | Needs the owner's Google client. Only its failure paths and `google.test.ts` have been tested                            |
-| User A cannot reach user B's rows or files | PASS         | `isolation.test.ts` tries to read, add, change and delete in every table that the API lists; `files.test.ts`             |
-| Students cannot open teacher pages or APIs | PASS         | `account.spec.ts`: "a student sets up, edits and leaves"; `roles.test.ts`: "a student cannot write to any teacher table" |
-| Users cannot change their own role         | PASS         | `roles.test.ts`: "sets the role once and never lets the user change it"                                                  |
-| Logged-out users are redirected correctly  | PASS         | `account.spec.ts`: "logged-out visitors are sent to the login page"                                                      |
-| CI is green                                | NOT VERIFIED | Runs on the pull request                                                                                                 |
+| Done when                                  | Status  | Evidence                                                                                                                           |
+| ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Email login works on the live site         | PASS    | Live site, 390 px: signed up, onboarded, kept out of `/teacher`, logged out and in, deleted the account; it could not log in again |
+| Google login works on the live site        | DROPPED | Owner decision, 2026-12-29: email and password only. See below                                                                     |
+| User A cannot reach user B's rows or files | PASS    | `isolation.test.ts` tries to read, add, change and delete in every table that the API lists; `files.test.ts`                       |
+| Students cannot open teacher pages or APIs | PASS    | `account.spec.ts`: "a student sets up, edits and leaves"; `roles.test.ts`: "a student cannot write to any teacher table"           |
+| Users cannot change their own role         | PASS    | `roles.test.ts`: "sets the role once and never lets the user change it"                                                            |
+| Logged-out users are redirected correctly  | PASS    | `account.spec.ts`: "logged-out visitors are sent to the login page"                                                                |
+| CI is green                                | PASS    | Pull request 3 (run 10) and `main` (run 11, 05b6c60), including the production migration                                           |
 
 `npm run verify` passes: 110 unit, 25 database and 60 browser tests. There are no
 teacher HTTP endpoints yet, so "teacher APIs" means the database API.
 
 "Forgot password" was not tested with real email: only that it is hidden while off.
+
+### Decision: no Google login (2026-12-29)
+
+The owner chose email and password only, although `MASTER_PROMPT.md` asks for both.
+Later phases and the Phase 10 audit must not count Google as missing. The code stays,
+untested against real Google, and its button is hidden while Google is off in
+Supabase. To add it later, follow the optional steps in `SETUP.md`.
 
 ### Independent review (2026-12-29)
 
@@ -44,6 +108,10 @@ see it, and students keep access to an exam they have taken.
 - Phase 4: only the server can write `topic_stats`.
 - Phase 7: add the function for joining a class; nobody can insert members today.
 - Phase 8: attempts have no write grants. Decide when a class exam shows its answers.
+
+### Next
+
+Phase 3: upload and extraction, on the `phase-3-upload` branch.
 
 ## Phase 1: Design system and landing page. COMPLETE (2026-12-29)
 

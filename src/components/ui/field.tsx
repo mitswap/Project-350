@@ -96,3 +96,29 @@ export function SelectField({
     </Labelled>
   );
 }
+
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  className,
+  ...props
+}: Omit<ComponentProps<"textarea">, "id"> & Labels) {
+  return (
+    <Labelled label={label} hint={hint} error={error}>
+      {(control) => (
+        <textarea
+          {...control}
+          rows={4}
+          className={cn(
+            CONTROL,
+            "field-sizing-content max-h-96 min-h-24 py-3",
+            error && "border-danger",
+            className,
+          )}
+          {...props}
+        />
+      )}
+    </Labelled>
+  );
+}

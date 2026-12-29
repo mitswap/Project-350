@@ -70,7 +70,7 @@ Never paste keys or passwords into the chat.
 3. Deploy, then open `/api/health` on the live link. It should say
    `"status":"ok"` once GitHub Actions has migrated production.
 
-The AI keys are not needed until Phase 3.
+For real AI, see section 7.
 
 ## 5. Login (Phase 2)
 
@@ -87,7 +87,7 @@ Do steps 1 and 2 in **both** Supabase projects.
    | easyprep-dev  | `http://localhost:3000`     | `http://localhost:3000/**` and `https://*-<your Vercel account>.vercel.app/**` |
    | easyprep-prod | the live address of the app | `<live address>/auth/callback**`                                               |
 
-### Google
+### Google (optional, not used now)
 
 1. Open <https://console.cloud.google.com>, create a project and do **not** add billing.
 2. Open **Google Auth Platform**. Fill in Branding (app name, your email). Under
@@ -118,3 +118,20 @@ It needs an email service. For example, Brevo has a free plan without a card:
 Put a password of your choice in `.env.local` as `SEED_PASSWORD`, then run
 `npm run seed`. It creates `teacher@easyprep.example` and
 `student@easyprep.example` with one small class. Running it again resets them.
+
+## 7. Real AI (Phase 3)
+
+Until this is done, the app shows "Sample mode" and gives fixed example questions.
+
+1. Groq (needed): create a key at <https://console.groq.com/keys>.
+2. Google (optional): <https://aistudio.google.com/apikey>, in a project **without
+   billing**. Skip it if requests fail with "free tier is not available for this
+   project". With a key the app tries Google first, so a key that does not work slows
+   down every file and uses up daily readings.
+3. On this computer, put the Groq key in `.env.local` as `GROQ_API_KEY`, leave
+   `GOOGLE_GENERATIVE_AI_API_KEY` empty, and set `AI_MODE=live`. Tests always use mock
+   answers.
+4. In Vercel, add these for **Production**, then redeploy: `GROQ_API_KEY`,
+   `AI_MODE=live`, `AI_MODEL_FALLBACK=openai/gpt-oss-120b` and
+   `AI_MODEL_VISION=qwen/qwen3.8-27b`. Leave Preview on `mock`, so that it does not
+   use the daily quota.

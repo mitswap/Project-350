@@ -28,6 +28,14 @@ Checked against official pages on 2026-12-28.
 | `AI_MODEL_EMBED`    | `gemini-embedding-2`    | Listed as free; read from an automated summary of the pricing page | None announced |
 | `AI_MODEL_FALLBACK` | `openai/gpt-oss-120b`   | Listed by Groq at 100 requests/day; plan not confirmed (see below) | None listed    |
 
+`AI_MODEL_VISION` is `qwen/qwen3.8-27b` on Groq. Its replies on 2026-12-29 allowed 100
+requests a day and 8000 tokens a minute. One page needs about 2100 tokens, so about three
+pages fit in a minute; the app waits 30 seconds once and then continues.
+
+Google refused our project the same day: "The Gemini API free tier is not available for
+this project". The app therefore runs on Groq alone, with room for about 90 readings of
+each kind a day. Groq had no embedding model in its list, which matters for Phase 5.
+
 ## NOT VERIFIED: needs the owner's accounts
 
 - **Gemini requests per day.** Google no longer publishes free-tier numbers for

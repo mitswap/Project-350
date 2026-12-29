@@ -27,8 +27,22 @@ describe("parseEnv", () => {
 
   it("requires keys and model names in live mode", () => {
     expect(() => parseEnv({ ...valid, AI_MODE: "live" })).toThrow(
-      /GOOGLE_GENERATIVE_AI_API_KEY[\s\S]*GROQ_API_KEY[\s\S]*AI_MODEL_FALLBACK/,
+      /GROQ_API_KEY[\s\S]*AI_MODEL_FALLBACK[\s\S]*AI_MODEL_VISION/,
     );
+  });
+
+  it("works with Groq alone, and checks Google only if it has a key", () => {
+    const groq = {
+      ...valid,
+      AI_MODE: "live",
+      GROQ_API_KEY: "x",
+      AI_MODEL_FALLBACK: "x",
+      AI_MODEL_VISION: "x",
+    };
+    expect(parseEnv(groq).AI_MODE).toBe("live");
+    expect(() =>
+      parseEnv({ ...groq, GOOGLE_GENERATIVE_AI_API_KEY: "x" }),
+    ).toThrow(/AI_MODEL_MAIN[\s\S]*AI_MODEL_EMBED/);
   });
 
   it("refuses a secret key in the public variable without printing it", () => {

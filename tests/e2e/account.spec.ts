@@ -1,12 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import {
-  expectAccessible,
-  expectNoSidewaysScroll,
-  expectTouchTargets,
-  watchForProblems,
-} from "../support/page-checks";
-import { testUsers, type TestUser } from "../support/users";
+import { field, inspect, logIn, main, text } from "../support/app";
+import { watchForProblems } from "../support/page-checks";
+import { testUsers } from "../support/users";
 
 const users = testUsers();
 test.afterAll(() => users.cleanUp());
@@ -28,46 +24,12 @@ const PROTECTED = [
   "/password",
 ];
 
-const main = (page: Page) => page.getByRole("main");
-
-/**
- * Next.js keeps the page before this one in the document, and holds a second
- * copy of a page while it streams in. Both are hidden, so look past them.
- */
-const text = (page: Page, content: string | RegExp) =>
-  page.getByText(content).filter({ visible: true });
-const field = (page: Page, label: string) =>
-  page.getByLabel(label).filter({ visible: true });
-
-async function logIn(page: Page, { email, password }: TestUser) {
-  await field(page, "Email").fill(email);
-  await field(page, "Password").fill(password);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-}
-
 /** Uses its own tab: Next.js follows a streamed redirect with a late refresh. */
 async function expectRedirect(page: Page, from: string, to: string) {
   const tab = await page.context().newPage();
   await tab.goto(from);
   await expect(tab, from).toHaveURL(to);
   await tab.close();
-}
-
-/** Every new screen is checked and photographed in both themes. */
-async function inspect(page: Page, name: string) {
-  const project = test.info().project.name;
-  for (const theme of ["dark", "light"]) {
-    await page.evaluate((value) => {
-      document.documentElement.dataset.theme = value;
-    }, theme);
-    await expectNoSidewaysScroll(page);
-    await expectTouchTargets(page);
-    await expectAccessible(page);
-    await page.screenshot({
-      path: `test-results/screenshots/${name}-${theme}-${project}.png`,
-      fullPage: true,
-    });
-  }
 }
 
 test("logged-out visitors are sent to the login page", async ({

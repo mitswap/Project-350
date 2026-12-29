@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   pageExtensions: PAGE_EXTENSIONS,
   cacheComponents: true,
   partialPrefetching: true,
+  // Loaded by unpdf at run time; it contains compiled code.
+  serverExternalPackages: ["@napi-rs/canvas"],
   turbopack: {
     rules: {
       "*.css": {
