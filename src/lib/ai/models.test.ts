@@ -59,7 +59,7 @@ describe("toModelError", () => {
 });
 
 it("mock answers have the form that real answers must have", async () => {
-  const { main } = modelsFor(
+  const { text: models } = modelsFor(
     parseEnv({
       NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "x",
@@ -69,7 +69,7 @@ it("mock answers have the form that real answers must have", async () => {
   );
   for (const task of [TRANSCRIBE, STRUCTURE_PAPER, STRUCTURE_SYLLABUS]) {
     for (const text of ["English", "বাংলা", "[mock:nothing]"]) {
-      const { data } = await main.call(
+      const { data } = await models[0]!.call(
         task,
         { text },
         AbortSignal.timeout(5000),

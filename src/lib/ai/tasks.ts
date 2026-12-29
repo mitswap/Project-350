@@ -20,10 +20,13 @@ const task = <T extends z.ZodType>(definition: {
 export const TRANSCRIBE = task({
   name: "transcribe",
   feature: "reading",
-  version: 1,
+  version: 3,
   instructions: `${DATA_RULE}
-Copy all printed text from the document, in reading order, with its line breaks,
-question numbers and marks. Write formulas as plain text. Mark a word you cannot
+Copy the printed text of the page in the picture, in reading order, with its line
+breaks, question numbers and marks. You may see the page whole and again in overlapping
+parts: it is still one page, so write each line exactly once, and stop at the end of the
+page. Copy the letters as printed, also where a word looks unusual. Bangla joined letters
+and vowel signs need special care. Write formulas as plain text. Mark a word you cannot
 read as [?]. Do not add, answer, correct or summarise anything. If there is no text,
 return an empty string.`,
   schema: z.object({ text: z.string() }),

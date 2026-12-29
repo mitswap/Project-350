@@ -11,8 +11,8 @@ export function UploadLimits({ readingsLeft, storedBytes }: UploadState) {
   return (
     <p className="text-sm text-muted">
       AI readings left today: {readingsLeft} of {USER_DAILY.reading} (a scan or
-      photo needs two). Storage used: {formatMegabytes(storedBytes)} of{" "}
-      {formatMegabytes(MAX_STORED_BYTES)}.
+      photo needs one for each page, and one more). Storage used:{" "}
+      {formatMegabytes(storedBytes)} of {formatMegabytes(MAX_STORED_BYTES)}.
     </p>
   );
 }

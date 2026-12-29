@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { AiError, ModelError } from "./errors";
 import { USER_DAILY } from "./limits";
-import type { Model } from "./models";
+import type { Models } from "./models";
 import type { Task, TaskInput, TaskOutput } from "./tasks";
 
 const CACHE_DAYS = 30;
@@ -17,7 +17,7 @@ type Context = {
   /** With the secret key: users cannot write the usage log or the cache. */
   admin: SupabaseClient<Database>;
   userId: string;
-  models: { main: Model; fallback: Model };
+  models: Models;
   /** Time (as in Date.now()) at which the server may stop this request. */
   deadline: number;
 };
@@ -31,8 +31,8 @@ export function cacheKey(task: Task, model: string, { text, file }: TaskInput) {
 }
 
 /**
- * Runs one AI task: cache, main model, one retry, then the backup model (text
- * only). Everything it returns has passed the schema of the task.
+ * Runs one AI task: cache, first model, one retry, then the next
+ * model. Everything it returns has passed the schema of the task.
  */
 export async function runTask<T extends Task>(
   task: T,
@@ -43,11 +43,10 @@ export async function runTask<T extends Task>(
     const result = task.schema.safeParse(data);
     return result.success ? (result.data as TaskOutput<T>) : null;
   };
-  const { main, fallback } = models;
-  const candidates = fallback.readsFiles || !input.file ? [fallback] : [];
+  const candidates = input.file ? models.pictures : models.text;
   let problem: AiError["code"] = "ai_app_quota";
 
-  for (const model of [main, ...candidates]) {
+  for (const model of candidates) {
     const key = cacheKey(task, model.name, input);
     const hit = parse(await recall(admin, userId, key));
     if (hit) {
@@ -61,7 +60,11 @@ export async function runTask<T extends Task>(
     }
 
     let backoff = BACKOFF_MS;
-    for (let attempt = 1; attempt <= (model === main ? 2 : 1); attempt++) {
+    for (
+      let attempt = 1;
+      attempt <= (model === candidates[0] ? 2 : 1);
+      attempt++
+    ) {
       if (attempt > 1) await wait(backoff);
       const timeLeft = deadline - Date.now();
       if (timeLeft < 5_000) throw new AiError("ai_busy");

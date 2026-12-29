@@ -97,7 +97,10 @@ for (const [name, body] of [
   const lang = name.startsWith("bangla") ? "bn" : "en";
   await tab.setContent(page(body, "", lang));
   await tab.evaluate(() => document.fonts.ready.then(() => undefined));
-  await tab.pdf({ path: join(DIR, `${name}.pdf`), format: "A4", tagged: true });
+  await tab.pdf({
+    path: join(DIR, `${name}.pdf`),
+    format: lang === "bn" ? "Letter" : "A4",
+  });
 }
 await tab.setContent(
   page(PAPER.replace("2023", "2022"), "transform: rotate(-1.5deg)"),

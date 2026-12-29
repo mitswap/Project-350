@@ -10,7 +10,7 @@ import {
 } from "ai";
 import type { Env } from "@/lib/env";
 import { ModelError } from "./errors";
-import { FALLBACK_MODEL_DAILY, MAIN_MODEL_DAILY } from "./limits";
+import { GOOGLE_MODEL_DAILY, GROQ_MODEL_DAILY } from "./limits";
 import { mockCall } from "./mock";
 import type { Task, TaskInput } from "./tasks";
 
@@ -23,7 +23,6 @@ export type Answer = {
 export type Model = {
   name: string;
   dailyLimit: number;
-  readsFiles: boolean;
   call(task: Task, input: TaskInput, signal: AbortSignal): Promise<Answer>;
 };
 
@@ -87,6 +86,8 @@ const callWith =
         ],
         // run.ts retries, because every request must be counted.
         maxRetries: 0,
+        // Reading should copy, not vary.
+        temperature: 0,
         abortSignal,
       });
       return {
@@ -99,34 +100,40 @@ const callWith =
     }
   };
 
-/** The main model, and the backup for text. */
-export function modelsFor(env: Env): { main: Model; fallback: Model } {
+/** In the order in which they are tried. */
+export type Models = { text: Model[]; pictures: Model[] };
+
+/** Google first, if it has a key. Groq alone is enough. */
+export function modelsFor(env: Env): Models {
   if (env.AI_MODE === "mock") {
     const mock = { dailyLimit: 1_000_000, call: mockCall };
+    const main = { ...mock, name: "mock-main" };
     return {
-      main: { ...mock, name: "mock-main", readsFiles: true },
-      fallback: { ...mock, name: "mock-fallback", readsFiles: false },
+      text: [main, { ...mock, name: "mock-fallback" }],
+      pictures: [main],
     };
   }
-  // parseEnv has checked that these exist in live mode.
-  const google = createGoogleGenerativeAI({
-    apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
-  });
+  // parseEnv has checked that the names below exist in live mode.
   const groq = createGroq({ apiKey: env.GROQ_API_KEY });
-  const main = env.AI_MODEL_MAIN ?? "";
-  const fallback = env.AI_MODEL_FALLBACK ?? "";
+  const groqModel = (name = ""): Model => ({
+    name,
+    dailyLimit: GROQ_MODEL_DAILY,
+    call: callWith(groq(name)),
+  });
+  const google: Model[] = [];
+  if (env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    const name = env.AI_MODEL_MAIN ?? "";
+    const provider = createGoogleGenerativeAI({
+      apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
+    });
+    google.push({
+      name,
+      dailyLimit: GOOGLE_MODEL_DAILY,
+      call: callWith(provider(name)),
+    });
+  }
   return {
-    main: {
-      name: main,
-      dailyLimit: MAIN_MODEL_DAILY,
-      readsFiles: true,
-      call: callWith(google(main)),
-    },
-    fallback: {
-      name: fallback,
-      dailyLimit: FALLBACK_MODEL_DAILY,
-      readsFiles: false,
-      call: callWith(groq(fallback)),
-    },
+    text: [...google, groqModel(env.AI_MODEL_FALLBACK)],
+    pictures: [...google, groqModel(env.AI_MODEL_VISION)],
   };
 }

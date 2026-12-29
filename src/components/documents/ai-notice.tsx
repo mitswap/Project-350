@@ -20,16 +20,15 @@ export function AiNotice() {
       <ul className="flex list-disc flex-col gap-2 pl-5">
         <li>
           EasyPrep sends the content of your papers and syllabi to free AI
-          services from Google and Groq.
+          services: Groq, and Google if it is available.
         </li>
         <li>
           Google may use it to improve its products, and people may read it.
         </li>
         <li>
-          We never send your name, email or account. But everything in the file
-          is sent, also hidden details such as where a photo was taken. So do
-          not upload anything private, such as answer sheets with names or ID
-          numbers.
+          We never send your name, email or account. But everything printed in
+          the file is sent, so do not upload anything private, such as answer
+          sheets with names or ID numbers.
         </li>
         <li>
           Your files stay private to your account, and you can delete them.

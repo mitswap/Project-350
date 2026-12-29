@@ -3,8 +3,15 @@ import { AiError, aiFor } from "@/lib/ai";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { paperFromAi, syllabusFromAi } from "./draft";
 import { DocumentError, type ProblemCode } from "./errors";
-import { checkFile, detectFileType, MAX_TEXT, sha256Hex } from "./files";
+import {
+  checkFile,
+  detectFileType,
+  MAX_SCANNED_PAGES,
+  MAX_TEXT,
+  sha256Hex,
+} from "./files";
 import { readPdf } from "./pdf";
+import { toPictures } from "./pictures";
 
 type Admin = SupabaseClient<Database>;
 type DocumentRow = Database["public"]["Tables"]["documents"]["Row"];
@@ -90,13 +97,24 @@ async function extract(admin: Admin, document: DocumentRow, ai: Ai) {
   }
 
   const pdf = type === "application/pdf" ? await readPdf(bytes) : null;
-  const text = pdf?.text ?? (await ai.readFile(bytes, type)).text;
+  const pageCount = pdf?.pageCount ?? 1;
+  let text = pdf?.text;
+  if (!text) {
+    if (pageCount > MAX_SCANNED_PAGES)
+      throw new DocumentError("too_many_scans");
+    const pages: string[] = [];
+    // One by one, for the limit per minute. A retry finds finished pages in the cache.
+    for (const picture of await toPictures(bytes, type, pageCount)) {
+      pages.push((await ai.readPicture(picture)).text);
+    }
+    text = pages.join("\n\n");
+  }
   const clean = text.replaceAll("\0", "").toWellFormed().trim();
   if (!clean) throw new DocumentError("nothing_found");
   if (clean.length > MAX_TEXT) throw new DocumentError("too_long");
   return {
     extracted_text: clean,
-    page_count: pdf?.pageCount ?? 1,
+    page_count: pageCount,
     mime_type: type,
     size_bytes: bytes.length,
   };

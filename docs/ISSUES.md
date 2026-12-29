@@ -2,6 +2,13 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 20. Parts of a scan were copied twice (Phase 3, fixed)
+
+- **Symptom:** the real AI test returned some lines of a page two or three times.
+- **Cause:** most likely the model gets a page as a whole and again in parts.
+- **Fix:** the instruction says so and asks for each line once; the temperature is 0.
+- **Test:** by hand with real AI, on both scans. Mock answers cannot show this.
+
 ## 19. No confirmation after deleting only the file (Phase 3, fixed)
 
 - **Symptom:** the browser test never saw "The file is deleted."

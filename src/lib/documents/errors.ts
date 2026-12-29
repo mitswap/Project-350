@@ -36,6 +36,11 @@ export const PROBLEMS = {
     help: "The limit is 40 pages. Upload only the pages you need.",
     canRetry: false,
   },
+  too_many_scans: {
+    title: "This scan has too many pages",
+    help: "Scans can have 5 pages. Upload only the pages you need, or a PDF whose text you can select.",
+    canRetry: false,
+  },
   too_long: {
     title: "This text is too long",
     help: "Upload it in smaller parts, for example one exam at a time.",

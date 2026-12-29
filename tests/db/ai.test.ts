@@ -27,14 +27,14 @@ const GOOD = {
 const EMPTY = { ...GOOD, questions: [] };
 
 /** Answers in order: a failure, or data. The last one repeats. */
-function fake(readsFiles: boolean, ...answers: (Failure | object)[]) {
+function fake(...answers: (Failure | object)[]) {
   let next = 0;
   const call = vi.fn<Model["call"]>(async () => {
     const answer = answers[Math.min(next++, answers.length - 1)];
     if (typeof answer === "string") throw new ModelError(answer, "test");
     return { data: answer, inputTokens: 5, outputTokens: 7 };
   });
-  return { name: `test-${randomUUID()}`, dailyLimit: 100, readsFiles, call };
+  return { name: `test-${randomUUID()}`, dailyLimit: 100, call };
 }
 type Fake = ReturnType<typeof fake>;
 
@@ -50,7 +50,7 @@ const run = (
     {
       admin: users.admin,
       userId,
-      models: { main, fallback },
+      models: { text: [main, fallback], pictures: [] },
       deadline: Date.now() + deadlineIn,
     },
   );
@@ -64,7 +64,7 @@ const usageOf = async ({ name }: Fake) =>
   ).data?.map(({ status, input_tokens }) => [status, input_tokens]);
 
 it("answers from the cache, but never from another user's", async () => {
-  const [main, fallback] = [fake(true, GOOD), fake(false, GOOD)];
+  const [main, fallback] = [fake(GOOD), fake(GOOD)];
   expect(await run(main, fallback)).toEqual(GOOD);
   expect(await run(main, fallback)).toEqual(GOOD);
   expect(main.call).toHaveBeenCalledTimes(1);
@@ -78,27 +78,24 @@ it("answers from the cache, but never from another user's", async () => {
 });
 
 it("does not remember an empty answer, so a retry asks again", async () => {
-  const [main, fallback] = [fake(true, EMPTY, GOOD), fake(false, GOOD)];
+  const [main, fallback] = [fake(EMPTY, GOOD), fake(GOOD)];
   expect(await run(main, fallback)).toEqual(EMPTY);
   expect(await run(main, fallback)).toEqual(GOOD);
 });
 
 it.concurrent("retries once, then uses the backup model", async () => {
-  const flaky = fake(true, "retryable", GOOD);
-  const unused = fake(false, GOOD);
+  const flaky = fake("retryable", GOOD);
+  const unused = fake(GOOD);
   expect(await run(flaky, unused)).toEqual(GOOD);
   expect(unused.call).not.toHaveBeenCalled();
 
-  const [down, backup] = [fake(true, "retryable"), fake(false, GOOD)];
+  const [down, backup] = [fake("retryable"), fake(GOOD)];
   expect(await run(down, backup)).toEqual(GOOD);
   expect(down.call).toHaveBeenCalledTimes(2);
 });
 
 it.concurrent("stops asking a model whose daily limit is used up", async () => {
-  const [main, backup] = [
-    fake(true, "daily_quota"),
-    fake(false, "daily_quota"),
-  ];
+  const [main, backup] = [fake("daily_quota"), fake("daily_quota")];
   await expect(run(main, backup)).rejects.toThrow("ai_app_quota");
   await expect(run(main, backup)).rejects.toThrow("ai_app_quota");
   expect(main.call).toHaveBeenCalledTimes(1);
@@ -109,17 +106,15 @@ it.concurrent(
   "reports answers in the wrong form, and models that are down",
   async () => {
     const wrong = { questions: "<script>" };
-    await expect(run(fake(true, wrong), fake(false, wrong))).rejects.toThrow(
-      "ai_invalid",
+    await expect(run(fake(wrong), fake(wrong))).rejects.toThrow("ai_invalid");
+    await expect(run(fake("retryable"), fake("refused"))).rejects.toThrow(
+      "ai_busy",
     );
-    await expect(
-      run(fake(true, "retryable"), fake(false, "refused")),
-    ).rejects.toThrow("ai_busy");
   },
 );
 
 it("never sends a file to a model that cannot read files", async () => {
-  const [main, backup] = [fake(true, "retryable"), fake(false, { text: "x" })];
+  const [main, backup] = [fake("retryable"), fake({ text: "x" })];
   const file = { bytes: new Uint8Array([1]), mediaType: "image/png" };
   const result = runTask(
     TRANSCRIBE,
@@ -127,7 +122,7 @@ it("never sends a file to a model that cannot read files", async () => {
     {
       admin: users.admin,
       userId: user.id,
-      models: { main, fallback: backup },
+      models: { text: [backup], pictures: [main] },
       deadline: Date.now() + 60_000,
     },
   );
@@ -136,7 +131,7 @@ it("never sends a file to a model that cannot read files", async () => {
 });
 
 it("does not start a request that the server could not finish", async () => {
-  const main = fake(true, GOOD);
+  const main = fake(GOOD);
   await expect(run(main, main, user.id, 1_000)).rejects.toThrow("ai_busy");
   expect(main.call).not.toHaveBeenCalled();
 });

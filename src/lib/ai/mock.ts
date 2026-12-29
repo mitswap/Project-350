@@ -1,4 +1,5 @@
 import { setTimeout as wait } from "node:timers/promises";
+import sharp from "sharp";
 import { ModelError } from "./errors";
 import type { Answer } from "./models";
 import type { Task, TaskInput } from "./tasks";
@@ -12,10 +13,12 @@ const BANGLA_SCAN_TEXT = `বার্ষিক পরীক্ষা ২০২�
 ১। (ক) নিউটনের গতির দ্বিতীয় সূত্রটি লেখ। [২]
    (খ) ভরবেগের সংরক্ষণ সূত্র ব্যাখ্যা কর। [৮]`;
 
-/** A tagged PDF names its language. A mock cannot see more than that. */
-const isBanglaPdf = ({ file }: TaskInput) =>
-  file !== undefined &&
-  /\/Lang ?\(bn/.test(Buffer.from(file.bytes).toString("latin1"));
+/** A mock cannot read. The Bangla sample is the only one on Letter paper. */
+async function isBanglaSample({ file }: TaskInput) {
+  if (!file) return false;
+  const { width, height } = await sharp(file.bytes).metadata();
+  return Math.abs(height / width - 11 / 8.5) < 0.01;
+}
 
 const PAPER = {
   examName: "Final Examination",
@@ -105,7 +108,7 @@ export async function mockCall(
   switch (task.name) {
     case "transcribe":
       return answer({
-        text: isBanglaPdf(input) ? BANGLA_SCAN_TEXT : SCAN_TEXT,
+        text: (await isBanglaSample(input)) ? BANGLA_SCAN_TEXT : SCAN_TEXT,
       });
     case "syllabus":
       if (nothing) return answer({ subject: null, chapters: [] });

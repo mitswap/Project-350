@@ -123,14 +123,15 @@ Put a password of your choice in `.env.local` as `SEED_PASSWORD`, then run
 
 Until this is done, the app shows "Sample mode" and gives fixed example questions.
 
-1. Google: open <https://aistudio.google.com/apikey> and create a key in a project
-   **without billing**. Look up the daily limits of the two Gemini models at
-   <https://aistudio.google.com/rate-limit> and compare them with
-   `src/lib/ai/limits.ts` (400 requests a day for the main model).
-2. Groq: create a key at <https://console.groq.com/keys>, and check
-   <https://console.groq.com/settings/limits> (the app uses at most 80 a day).
-3. On this computer, put them in `.env.local` as `GOOGLE_GENERATIVE_AI_API_KEY` and
-   `GROQ_API_KEY`, and set `AI_MODE=live`. Tests always use mock answers.
-4. In Vercel, add these for **Production**, then redeploy: both keys, `AI_MODE=live`,
-   and the four `AI_MODEL_...` values from `.env.example`. Leave Preview on `mock`,
-   so that it does not use the daily quota.
+1. Groq (needed): create a key at <https://console.groq.com/keys>.
+2. Google (optional): <https://aistudio.google.com/apikey>, in a project **without
+   billing**. Skip it if requests fail with "free tier is not available for this
+   project". With a key the app tries Google first, so a key that does not work slows
+   down every file and uses up daily readings.
+3. On this computer, put the Groq key in `.env.local` as `GROQ_API_KEY`, leave
+   `GOOGLE_GENERATIVE_AI_API_KEY` empty, and set `AI_MODE=live`. Tests always use mock
+   answers.
+4. In Vercel, add these for **Production**, then redeploy: `GROQ_API_KEY`,
+   `AI_MODE=live`, `AI_MODEL_FALLBACK=openai/gpt-oss-120b` and
+   `AI_MODEL_VISION=qwen/qwen3.8-27b`. Leave Preview on `mock`, so that it does not
+   use the daily quota.

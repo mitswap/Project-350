@@ -32,8 +32,12 @@ export function aiFor(
     models: modelsFor(parseEnv(process.env)),
   };
   return {
-    readFile: (bytes: Uint8Array, mediaType: string) =>
-      runTask(TRANSCRIBE, { file: { bytes, mediaType } }, context),
+    readPicture: (jpeg: Uint8Array) =>
+      runTask(
+        TRANSCRIBE,
+        { file: { bytes: jpeg, mediaType: "image/jpeg" } },
+        context,
+      ),
     readSyllabus: (text: string) =>
       runTask(STRUCTURE_SYLLABUS, { text }, context),
     readPaper: (text: string) => runTask(STRUCTURE_PAPER, { text }, context),

@@ -2,6 +2,8 @@
 export const MAX_FILE_BYTES = 10_485_760;
 export const MAX_STORED_BYTES = 52_428_800;
 export const MAX_PAGES = 40;
+/** Each page without readable text needs an AI request of its own. */
+export const MAX_SCANNED_PAGES = 5;
 /** Longer text would not fit in one AI answer. */
 export const MAX_TEXT = 60_000;
 

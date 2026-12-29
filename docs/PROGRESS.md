@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 3: Upload and extraction. BUILT, waiting for the real AI check (2026-12-29)
+## Phase 3: Upload and extraction. BUILT, waiting for CI and the merge (2026-12-29)
 
 ### Plan
 
@@ -25,16 +25,23 @@
 Tests use mock AI, which returns fixed answers. They prove the route of each file, not
 how well real AI reads it.
 
-| Done when                                   | Status       | Evidence                                                                                                        |
-| ------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| Text PDF, scan and Bangla sample to `ready` | PASS (mock)  | `documents.spec.ts`: "a first upload" and "closing the browser does not lose a scan or a Bangla paper"          |
-| The same with real AI                       | BLOCKED      | Needs the owner's Google and Groq keys: `SETUP.md` section 7                                                    |
-| Bad files give clear errors                 | PASS         | "bad files are explained": wrong type, oversized, empty, password, damaged                                      |
-| Closing the browser does not lose the job   | PASS         | "closing the browser ...", and "a job whose server was stopped continues when the page opens"                   |
-| Malformed AI output is handled safely       | PASS         | `ai.test.ts`: "reports answers in the wrong form"; "AI trouble is explained, and the student can go on by hand" |
-| CI is green, and the live site works        | NOT VERIFIED | After the pull request and its merge                                                                            |
+| Done when                                   | Status             | Evidence                                                                                                                                       |
+| ------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text PDF, scan and Bangla sample to `ready` | PASS (mock)        | `documents.spec.ts`: "a first upload" and "closing the browser does not lose a scan or a Bangla paper"                                         |
+| The same with real AI                       | PASS (to `review`) | Run by hand with Groq alone: text PDF, scanned PDF, photo and Bangla PDF each gave a correct list of questions. Bangla had a few wrong letters |
+| Bad files give clear errors                 | PASS               | "bad files are explained": wrong type, oversized, empty, password, damaged                                                                     |
+| Closing the browser does not lose the job   | PASS               | "closing the browser ...", and "a job whose server was stopped continues when the page opens"                                                  |
+| Malformed AI output is handled safely       | PASS               | `ai.test.ts`: "reports answers in the wrong form"; "AI trouble is explained, and the student can go on by hand"                                |
+| CI is green, and the live site works        | NOT VERIFIED       | After the pull request and its merge                                                                                                           |
 
-`npm run verify` passes: 157 unit, 53 database and 74 browser tests.
+`npm run verify` passes: 161 unit, 53 database and 74 browser tests.
+
+### Decision: Groq without Google (2026-12-29)
+
+Google refuses the owner's project its free tier, and billing is not allowed. The owner
+chose Groq. Scans are sent as one picture per page, at most 5 pages. Google is used first
+if it ever gets a working key. Phase 5 needs a free way to make embeddings, or text search
+alone.
 
 ### Independent review (2026-12-29)
 

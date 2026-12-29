@@ -30,18 +30,20 @@ const envSchema = z
     AI_MODEL_QUALITY: z.string().optional(),
     AI_MODEL_EMBED: z.string().optional(),
     AI_MODEL_FALLBACK: z.string().optional(),
+    AI_MODEL_VISION: z.string().optional(),
     /** Set by Vercel itself. Used for absolute links; see site-url.ts. */
     VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.AI_MODE !== "live") return;
     const neededForLive = [
-      "GOOGLE_GENERATIVE_AI_API_KEY",
       "GROQ_API_KEY",
-      "AI_MODEL_MAIN",
-      "AI_MODEL_QUALITY",
-      "AI_MODEL_EMBED",
       "AI_MODEL_FALLBACK",
+      "AI_MODEL_VISION",
+      // Google is optional: its free tier is not open to every project.
+      ...(env.GOOGLE_GENERATIVE_AI_API_KEY
+        ? (["AI_MODEL_MAIN", "AI_MODEL_QUALITY", "AI_MODEL_EMBED"] as const)
+        : []),
     ] as const;
     for (const name of neededForLive) {
       if (!env[name]) {
