@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type FileChooser, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { field, inspect, logIn, main, text } from "../support/app";
 import { watchForProblems } from "../support/page-checks";
@@ -17,8 +17,22 @@ const heading = (page: Page, name: string | RegExp) =>
 /** The exact label: "question 2" is also the name of a group. */
 const box = (page: Page, label: string) =>
   page.getByLabel(label, { exact: true }).filter({ visible: true });
-/** File inputs are hidden behind a button. */
-const papers = (page: Page) => page.getByLabel("Paper files").last();
+/**
+ * Clicks the button as a student does. Filling the hidden input directly would do
+ * nothing on a fast computer, where the page is not listening yet.
+ */
+async function choosePapers(
+  page: Page,
+  files: Parameters<FileChooser["setFiles"]>[0],
+) {
+  await expect(async () => {
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser", { timeout: 3_000 }),
+      button(page, "Choose files").click(),
+    ]);
+    await chooser.setFiles(files);
+  }).toPass({ timeout: 30_000 });
+}
 
 /** A signed-in student, with a subject if `subject` is given. */
 async function start(page: Page, { subject = "", accepted = true } = {}) {
@@ -72,7 +86,7 @@ test("a first upload: notice, text PDF, review, save and delete", async ({
   await expect(text(page, "Add question papers")).toBeVisible();
   await inspect(page, "subject-empty");
 
-  await papers(page).setInputFiles(fixture("paper.pdf"));
+  await choosePapers(page, fixture("paper.pdf"));
   await expect(page).toHaveURL(/\/student\/documents\//);
   await expect(heading(page, "Questions (3)")).toBeVisible();
   await expect(field(page, "Year")).toHaveValue("2023");
@@ -127,7 +141,7 @@ test("a first upload: notice, text PDF, review, save and delete", async ({
   await expect(text(page, "4 questions, 2023")).toBeVisible();
   await inspect(page, "subject-with-paper");
 
-  await papers(page).setInputFiles(fixture("paper.pdf"));
+  await choosePapers(page, fixture("paper.pdf"));
   await expect(text(page, "already added this one")).toBeVisible();
   await page.getByRole("link", { name: "Open it" }).click();
   await expect(text(page, "10 marks")).toBeVisible();
@@ -148,10 +162,7 @@ test("closing the browser does not lose a scan or a Bangla paper", async ({
   page,
 }) => {
   const { user, path } = await start(page, { subject: "Physics" });
-  await papers(page).setInputFiles([
-    fixture("scan.jpg"),
-    fixture("bangla-paper.pdf"),
-  ]);
+  await choosePapers(page, [fixture("scan.jpg"), fixture("bangla-paper.pdf")]);
   await expect(
     page.getByRole("link", { name: "See its progress" }),
   ).toHaveCount(2);
@@ -257,7 +268,7 @@ test("bad files are explained", async ({ page }) => {
   });
 
   // Refused before anything is uploaded.
-  await papers(page).setInputFiles([
+  await choosePapers(page, [
     pdf("notes.pdf", Buffer.from("Only text, renamed to .pdf")),
     pdf("empty.pdf", Buffer.alloc(0)),
     pdf("huge.pdf", Buffer.alloc(10_485_761, "%PDF-1.4")),
@@ -281,7 +292,7 @@ test("bad files are explained", async ({ page }) => {
     [damaged, "This file is damaged"],
   ] as const) {
     await page.goto(path);
-    await papers(page).setInputFiles(file);
+    await choosePapers(page, file);
     await expect(text(page, title)).toBeVisible({ timeout: 30_000 });
     await expect(button(page, "Try again")).toHaveCount(0);
   }

@@ -2,6 +2,14 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 21. Upload tests failed only in CI (Phase 3, fixed)
+
+- **Symptom:** 4 of 74 browser tests failed on GitHub: the chosen files did nothing.
+- **Cause:** the tests filled the hidden file input before the page was listening. Only
+  a fast computer gets there that early, and no person can.
+- **Fix:** the tests click "Choose files", like a student.
+- **Test:** both tests with delayed page code: the old version failed, the new one passes.
+
 ## 20. Parts of a scan were copied twice (Phase 3, fixed)
 
 - **Symptom:** the real AI test returned some lines of a page two or three times.
