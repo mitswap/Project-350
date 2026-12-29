@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 3: Upload and extraction. IN PROGRESS (started 2026-12-29)
+## Phase 3: Upload and extraction. BUILT, waiting for the real AI check (2026-12-29)
 
 ### Plan
 
@@ -19,6 +19,36 @@
 - **Risks:** real AI needs the owner's keys; old Bangla PDFs hold unreadable text;
   the free daily limits are not published.
 - **Owner:** `SETUP.md` section 7 (AI keys).
+
+### Exit check
+
+Tests use mock AI, which returns fixed answers. They prove the route of each file, not
+how well real AI reads it.
+
+| Done when                                   | Status       | Evidence                                                                                                        |
+| ------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Text PDF, scan and Bangla sample to `ready` | PASS (mock)  | `documents.spec.ts`: "a first upload" and "closing the browser does not lose a scan or a Bangla paper"          |
+| The same with real AI                       | BLOCKED      | Needs the owner's Google and Groq keys: `SETUP.md` section 7                                                    |
+| Bad files give clear errors                 | PASS         | "bad files are explained": wrong type, oversized, empty, password, damaged                                      |
+| Closing the browser does not lose the job   | PASS         | "closing the browser ...", and "a job whose server was stopped continues when the page opens"                   |
+| Malformed AI output is handled safely       | PASS         | `ai.test.ts`: "reports answers in the wrong form"; "AI trouble is explained, and the student can go on by hand" |
+| CI is green, and the live site works        | NOT VERIFIED | After the pull request and its merge                                                                            |
+
+`npm run verify` passes: 157 unit, 53 database and 74 browser tests.
+
+### Independent review (2026-12-29)
+
+Fourteen findings, none critical or high. Thirteen are handled, including scanned pages
+that were lost in mixed PDFs, edits that were not saved, and files that restarted for
+ever. Partly open: somebody who calls the Storage API directly can upload several files
+at once and pass 50 MB (Phase 9, rate limits).
+
+### Notes for later phases
+
+- Several photos of one exam count as several papers. The upload form says so.
+- Phase 4: the syllabus in use is the highest version of its subject.
+- Phase 5: `documents.extracted_text` holds the text for the chat, also for scans.
+- Phase 7: `src/lib/documents` can serve teachers; its actions allow only students now.
 
 ## Phase 2: Database, login and roles. COMPLETE (2026-12-29)
 
