@@ -2,6 +2,15 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 16. Account tests failed only in CI (Phase 2, fixed)
+
+- **Symptom:** 2 of 60 browser tests failed in CI run 9 with "resolved to 2
+  elements", after passing locally.
+- **Cause:** while a page streams in, a hidden second copy is briefly in the
+  document. Text checks matched both.
+- **Fix:** the account tests look for visible text only.
+- **Test:** both tests, three times each on phone and desktop sizes.
+
 ## 15. Private pages logged "unstable value Date.now()" (Phase 2, fixed)
 
 - **Symptom:** errors in the server log, while every page looked right.

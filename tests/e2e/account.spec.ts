@@ -30,7 +30,12 @@ const PROTECTED = [
 
 const main = (page: Page) => page.getByRole("main");
 
-/** Next.js keeps the page before this one in the document, but hidden. */
+/**
+ * Next.js keeps the page before this one in the document, and holds a second
+ * copy of a page while it streams in. Both are hidden, so look past them.
+ */
+const text = (page: Page, content: string | RegExp) =>
+  page.getByText(content).filter({ visible: true });
 const field = (page: Page, label: string) =>
   page.getByLabel(label).filter({ visible: true });
 
@@ -38,6 +43,14 @@ async function logIn(page: Page, { email, password }: TestUser) {
   await field(page, "Email").fill(email);
   await field(page, "Password").fill(password);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
+}
+
+/** Uses its own tab: Next.js follows a streamed redirect with a late refresh. */
+async function expectRedirect(page: Page, from: string, to: string) {
+  const tab = await page.context().newPage();
+  await tab.goto(from);
+  await expect(tab, from).toHaveURL(to);
+  await tab.close();
 }
 
 /** Every new screen is checked and photographed in both themes. */
@@ -88,7 +101,7 @@ test("a failed or cancelled return from Google is explained", async ({
   page,
 }) => {
   await page.goto("/auth/callback?error=access_denied");
-  await expect(page.getByText("The login was cancelled.")).toBeVisible();
+  await expect(text(page, "The login was cancelled.")).toBeVisible();
   for (const query of ["", "?code=forged&next=//evil.example"]) {
     await page.goto(`/auth/callback${query}`);
     await expect(main(page).getByRole("alert")).toContainText("did not work");
@@ -112,7 +125,7 @@ test("a visitor signs up with an email and password", async ({ page }) => {
   await page.getByRole("button", { name: "Create account" }).click();
   try {
     await expect(page).toHaveURL("/onboarding");
-    await expect(page.getByText(`Logged in as ${email}`)).toBeVisible();
+    await expect(text(page, `Logged in as ${email}`)).toBeVisible();
   } finally {
     await users.adopt(email);
   }
@@ -128,17 +141,16 @@ test("a student sets up, edits and leaves", async ({ page }) => {
   const problems = watchForProblems(page);
   await logIn(page, user);
   await expect(page).toHaveURL("/onboarding");
-  await page.goto("/student");
-  await expect(page).toHaveURL("/onboarding");
+  await expectRedirect(page, "/student", "/onboarding");
 
   await page.getByRole("button", { name: "Start using EasyPrep" }).click();
-  await expect(page.getByText("Choose student or teacher.")).toBeVisible();
-  await expect(page.getByText(/only for people aged 18/)).toBeVisible();
+  await expect(text(page, "Choose student or teacher.")).toBeVisible();
+  await expect(text(page, /only for people aged 18/)).toBeVisible();
   await inspect(page, "onboarding");
   await page.getByRole("radio", { name: /Student/ }).check();
   await field(page, "Name").fill("রহিমা Khatun");
   await page.getByRole("button", { name: "Start using EasyPrep" }).click();
-  await expect(page.getByText(/only for people aged 18/)).toBeVisible();
+  await expect(text(page, /only for people aged 18/)).toBeVisible();
   // An error must not empty the form.
   await expect(field(page, "Name")).toHaveValue("রহিমা Khatun");
   await expect(page.getByRole("radio", { name: /Student/ })).toBeChecked();
@@ -151,13 +163,9 @@ test("a student sets up, edits and leaves", async ({ page }) => {
   ).toBeVisible();
   await inspect(page, "student");
 
-  // Pages for other people: teachers, visitors and new users. Each opens in
-  // its own tab, because Next.js follows a redirect with a late refresh.
+  // Pages for other people: teachers, visitors and new users.
   for (const path of ["/teacher", "/onboarding", "/login", "/signup"]) {
-    const tab = await page.context().newPage();
-    await tab.goto(path);
-    await expect(tab, path).toHaveURL("/student");
-    await tab.close();
+    await expectRedirect(page, path, "/student");
   }
 
   await page
@@ -167,15 +175,13 @@ test("a student sets up, edits and leaves", async ({ page }) => {
   await expect(field(page, "Timezone")).toHaveValue("Asia/Dhaka");
   await field(page, "Study language").selectOption("bn");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Your profile is saved.")).toBeVisible();
+  await expect(text(page, "Your profile is saved.")).toBeVisible();
   await page.reload();
   await expect(field(page, "Study language")).toHaveValue("bn");
   await inspect(page, "profile");
 
   await page.getByRole("button", { name: "Log out" }).click();
-  await expect(
-    main(page).getByRole("status").filter({ hasText: "You are logged out." }),
-  ).toBeVisible();
+  await expect(text(page, "You are logged out.")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/login/);
   await page.goto("/profile");
@@ -196,30 +202,27 @@ test("a teacher changes the password and deletes the account", async ({
   await page.goto("/login");
   await logIn(page, user);
   await expect(page).toHaveURL("/teacher");
-  await expect(page.getByText("Hello, Test Teacher")).toBeVisible();
+  await expect(text(page, "Hello, Test Teacher")).toBeVisible();
   await inspect(page, "teacher");
-  const tab = await page.context().newPage();
-  await tab.goto("/student");
-  await expect(tab).toHaveURL("/teacher");
-  await tab.close();
+  await expectRedirect(page, "/student", "/teacher");
 
   await page.goto("/password");
   await field(page, "New password").fill(user.password);
   await page.getByRole("button", { name: "Save password" }).click();
-  await expect(page.getByText("already your password")).toBeVisible();
+  await expect(text(page, "already your password")).toBeVisible();
   await field(page, "New password").fill(randomUUID());
   await page.getByRole("button", { name: "Save password" }).click();
-  await expect(page.getByText("Your new password is saved.")).toBeVisible();
+  await expect(text(page, "Your new password is saved.")).toBeVisible();
   await inspect(page, "password");
 
   await page.goto("/profile");
-  await page.getByText("Delete account").click();
+  await text(page, "Delete account").click();
   await page.getByRole("button", { name: "Delete my account" }).click();
-  await expect(page.getByText("Type DELETE in capital")).toBeVisible();
+  await expect(text(page, "Type DELETE in capital")).toBeVisible();
   await inspect(page, "delete-account");
   await field(page, "Type DELETE to confirm").fill("DELETE");
   await page.getByRole("button", { name: "Delete my account" }).click();
-  await expect(page.getByText("files are deleted")).toBeVisible();
+  await expect(text(page, "files are deleted")).toBeVisible();
   const { data } = await users.admin.auth.admin.getUserById(user.id);
   expect(data.user).toBeNull();
 });
