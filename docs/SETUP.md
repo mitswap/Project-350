@@ -70,7 +70,7 @@ Never paste keys or passwords into the chat.
 3. Deploy, then open `/api/health` on the live link. It should say
    `"status":"ok"` once GitHub Actions has migrated production.
 
-The AI keys are not needed until Phase 3.
+For real AI, see section 7.
 
 ## 5. Login (Phase 2)
 
@@ -118,3 +118,19 @@ It needs an email service. For example, Brevo has a free plan without a card:
 Put a password of your choice in `.env.local` as `SEED_PASSWORD`, then run
 `npm run seed`. It creates `teacher@easyprep.example` and
 `student@easyprep.example` with one small class. Running it again resets them.
+
+## 7. Real AI (Phase 3)
+
+Until this is done, the app shows "Sample mode" and gives fixed example questions.
+
+1. Google: open <https://aistudio.google.com/apikey> and create a key in a project
+   **without billing**. Look up the daily limits of the two Gemini models at
+   <https://aistudio.google.com/rate-limit> and compare them with
+   `src/lib/ai/limits.ts` (400 requests a day for the main model).
+2. Groq: create a key at <https://console.groq.com/keys>, and check
+   <https://console.groq.com/settings/limits> (the app uses at most 80 a day).
+3. On this computer, put them in `.env.local` as `GOOGLE_GENERATIVE_AI_API_KEY` and
+   `GROQ_API_KEY`, and set `AI_MODE=live`. Tests always use mock answers.
+4. In Vercel, add these for **Production**, then redeploy: both keys, `AI_MODE=live`,
+   and the four `AI_MODEL_...` values from `.env.example`. Leave Preview on `mock`,
+   so that it does not use the daily quota.

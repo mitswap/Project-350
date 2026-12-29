@@ -2,6 +2,30 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 19. No confirmation after deleting only the file (Phase 3, fixed)
+
+- **Symptom:** the browser test never saw "The file is deleted."
+- **Cause:** the message belonged to the button, which disappears with the file.
+- **Fix:** the page itself says that the file is gone.
+- **Test:** `documents.spec.ts`: "a first upload".
+
+## 18. Bangla PDFs gave damaged text (Phase 3, fixed)
+
+- **Symptom:** the Bangla sample had text, but with missing joined letters and with
+  vowel signs in the wrong place.
+- **Cause:** many PDFs store shapes instead of letters. Old Bangla fonts store Latin
+  letters. The words look right only on paper.
+- **Fix:** `isReadable` recognises such text, and the pages go to AI as pictures.
+- **Test:** `pdf.test.ts`: "isReadable" and "leaves bangla-paper.pdf to be read as pictures".
+
+## 17. Pages with an id in the address failed to build (Phase 3, fixed)
+
+- **Symptom:** `next build` stopped at `/student/subjects/[id]`.
+- **Cause:** the menu reads the current address, which is unknown when Next.js
+  prepares the frame of such a page.
+- **Fix:** the menu waits for the address in its own `Suspense`.
+- **Test:** `npm run build`; the account tests use the menu.
+
 ## 16. Account tests failed only in CI (Phase 2, fixed)
 
 - **Symptom:** 2 of 60 browser tests failed in CI run 9 with "resolved to 2

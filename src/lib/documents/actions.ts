@@ -503,9 +503,7 @@ export async function deleteFileOnly(documentId: string): Promise<FormState> {
     return { status: "error", message: FAILED };
   }
   await removeFiles(supabase, [document.storage_path]);
+  // The page then says that the file is gone.
   refresh();
-  return {
-    status: "success",
-    message: "The file is deleted. Everything you saved from it is still here.",
-  };
+  return { status: "idle" };
 }

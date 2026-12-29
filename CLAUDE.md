@@ -27,6 +27,10 @@ plus the current phase before working. One phase per session, using the Phase Lo
   server start. Add new ones there and in `.env.example`.
 - `src/proxy.ts`: refreshes logins and redirects. Not the security check: every page
   and action calls `requireRole` or `requireProfile` (`src/lib/auth/viewer.ts`).
+- `src/lib/ai`: `aiFor()` is the only way to use AI. It handles retries, the backup
+  model, cache, quota and mock answers. Prompts and schemas are in `tasks.ts`.
+- `src/lib/documents`: uploads. `actions.ts` (server actions), `pipeline.ts` (reads a
+  document in saved steps), `draft.ts` (rules for reviewed results).
 - `src/lib/supabase`: `server` acts as the user, `browser` runs in the page, `admin`
   skips RLS and is for server code that has already checked the user.
 - `supabase/migrations`: the only way to change the database. A new table needs

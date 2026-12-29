@@ -138,7 +138,7 @@ export function ReviewBlock({
           {!isFirst && (
             <Button
               variant="glass"
-              aria-label={`Join ${name} with the one above`}
+              aria-label={`Join above: ${name}`}
               onClick={onJoin}
             >
               <Merge aria-hidden />
@@ -147,7 +147,7 @@ export function ReviewBlock({
           )}
           <Button
             variant="glass"
-            aria-label={`Split ${name} at the cursor`}
+            aria-label={`Split ${name}`}
             onClick={() =>
               setNeedsCursor(!onSplit(box.current?.selectionStart ?? 0))
             }

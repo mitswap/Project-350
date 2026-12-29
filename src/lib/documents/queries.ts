@@ -21,7 +21,7 @@ function must<T>(result: Result<T>): NonNullable<T> {
 }
 
 export const DOCUMENT_COLUMNS =
-  "id, subject_id, kind, status, error_code, file_name, storage_path, size_bytes, processing_started_at, created_at";
+  "id, subject_id, kind, status, error_code, file_name, storage_path, mime_type, size_bytes, processing_started_at, created_at";
 
 /** Every query names the owner: a class can share its rows with a student. */
 export async function listSubjects(userId: string) {

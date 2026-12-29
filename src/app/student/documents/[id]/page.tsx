@@ -16,6 +16,7 @@ import { StatusBadge } from "@/components/documents/status-badge";
 import { SyllabusEditor } from "@/components/documents/syllabus-editor";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Message } from "@/components/ui/message";
 import { StatePanel } from "@/components/ui/state-panel";
 import { requireRole } from "@/lib/auth/viewer";
 import {
@@ -63,6 +64,12 @@ export default async function DocumentPage({
         <StatusBadge status={status} />
       </div>
       {status !== "failed" && <SampleNotice />}
+      {/* Pasted and typed documents have no type: they never had a file. */}
+      {status === "ready" && !document.storage_path && document.mime_type && (
+        <Message kind="success">
+          The file is deleted. Everything you saved from it is still here.
+        </Message>
+      )}
       <Body document={document} userId={viewer.id} />
       {(status === "review" || status === "ready") && (
         <div className="flex flex-wrap gap-3">
@@ -71,6 +78,9 @@ export default async function DocumentPage({
           )}
           <DeleteDocumentButton
             id={id}
+            label={
+              document.kind === "paper" ? "Delete paper" : "Delete syllabus"
+            }
             what={
               document.kind === "paper"
                 ? "this paper, its questions and its file"
@@ -108,7 +118,7 @@ function Body({
             <div className="flex flex-wrap justify-center gap-3">
               {canRetry && <RetryButton id={id} />}
               <ByHandButton id={id} />
-              <DeleteDocumentButton id={id} what="this file" />
+              <DeleteDocumentButton id={id} label="Delete" what="this file" />
             </div>
           }
         >
@@ -155,7 +165,7 @@ const BrokenDraft = ({ id }: { id: string }) => (
   <StatePanel
     kind="error"
     title="This draft cannot be opened"
-    action={<DeleteDocumentButton id={id} what="this draft" />}
+    action={<DeleteDocumentButton id={id} label="Delete" what="this draft" />}
   >
     <p>Delete it and upload the file again.</p>
   </StatePanel>

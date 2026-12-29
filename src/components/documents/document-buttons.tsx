@@ -94,9 +94,11 @@ export const ByHandButton = ({ id }: { id: string }) => (
 
 export const DeleteDocumentButton = ({
   id,
+  label,
   what,
 }: {
   id: string;
+  label: string;
   what: string;
 }) => (
   <ServerButton
@@ -105,7 +107,7 @@ export const DeleteDocumentButton = ({
     variant="danger"
     confirm={`Delete ${what} for good? This cannot be undone.`}
   >
-    Delete
+    {label}
   </ServerButton>
 );
 

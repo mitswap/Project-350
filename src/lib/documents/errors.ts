@@ -8,7 +8,7 @@ const TRY_ANOTHER = "Delete it and upload another file.";
 export const PROBLEMS = {
   empty: {
     title: "This file is empty",
-    help: `It has no content. ${TRY_ANOTHER}`,
+    help: "It has no content. Choose another file.",
     canRetry: false,
   },
   wrong_type: {
