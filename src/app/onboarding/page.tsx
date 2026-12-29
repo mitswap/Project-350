@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/account/auth-card";
-import { OnboardingForm } from "@/components/account/profile-forms";
+import {
+  DeleteAccountForm,
+  OnboardingForm,
+} from "@/components/account/profile-forms";
 import { SignOutButton } from "@/components/account/sign-out-button";
 import { SiteHeader } from "@/components/site-chrome";
+import { Disclosure } from "@/components/ui/disclosure";
 import { LoadingPanel } from "@/components/ui/state-panel";
 import { HOME } from "@/lib/auth/paths";
 import { getViewer } from "@/lib/auth/viewer";
@@ -22,6 +26,13 @@ async function Onboarding() {
         <p className="min-w-0">Logged in as {viewer.email}</p>
         <SignOutButton />
       </div>
+      <Disclosure
+        summary={
+          <h2 className="text-lg font-semibold">Delete this account instead</h2>
+        }
+      >
+        <DeleteAccountForm />
+      </Disclosure>
     </>
   );
 }

@@ -60,28 +60,34 @@ erDiagram
   both. `tests/db/isolation.test.ts` reads the table list from the API and fails
   for a table that it has no seeded rows for.
 - **Same owner all the way down.** Children point at `(parent id, owner_id)`, so
-  nobody can attach a row to another user's row. `question_topics` and
-  `topic_stats` are the exception: their topic may belong to the teacher, so
-  their policy checks that the student can see it.
+  nobody can attach a row to another user's row. Topics are the exception, because
+  a student works with the teacher's topics. `question_topics` checks that the
+  student can see the topic. Tasks, flashcards and questions only store its id,
+  which reveals nothing about it.
+- **Stars** (`topic_stats`) are written by the server only.
 - **The role** is set by `complete_onboarding()`, once. There is no update grant
   on it. Server code reads it from `profiles`, never from the login token.
 - **Answers** are in `exam_answer_keys`. A student can read exam questions only
-  after the server starts their attempt, and answers only after they submit.
+  after the server starts their attempt, and answers only after they submit. Both stay readable afterwards, even
+  outside the class, so that students keep their results. Phase 8 must decide
+  whether a class exam should hold back answers until it closes.
 - **Files** are in the private bucket `documents` as `<user id>/<file>`: 10 MB
-  each, 50 MB per person, never replaced. Files must be deleted through the
+  each, never replaced. Uploads stop once a person has stored 50 MB; the check runs
+  before each upload, so the last ones can go a little over. Signed upload links
+  are refused, because they would skip that check. Files must be deleted through the
   Storage API, because SQL would leave them behind.
 - **Embeddings** have 768 dimensions. There is no vector index on purpose: a
   search covers one user's or class's chunks, where an exact scan is fast.
 
 ## Deleting
 
-| Deleted                 | What happens                                                                      |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| Account                 | Files, then the login, then every row through cascades. `ai_usage` stays, unnamed |
-| Teacher's account/class | Members and attempts go; syllabi and exams of a deleted class stay with the owner |
-| Subject                 | Its syllabi, documents and papers                                                 |
-| Document                | Its chunks. The paper with the reviewed questions stays                           |
-| Topic                   | Its matches and stars. Tasks, flashcards and questions stay without a topic       |
+| Deleted                 | What happens                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| Account                 | The profile with every row, then the files, then the login. `ai_usage` stays, unnamed |
+| Teacher's account/class | Members and attempts go; syllabi and exams of a deleted class stay with the owner     |
+| Subject                 | Its syllabi, documents and papers                                                     |
+| Document                | Its chunks. The paper with the reviewed questions stays                               |
+| Topic                   | Its matches and stars. Tasks, flashcards and questions stay without a topic           |
 
 ## Trade-off: emails are not confirmed
 

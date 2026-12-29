@@ -20,7 +20,7 @@ const PROTECTED = [
   "/student",
   "/teacher",
   "/profile",
-  "/profile/password",
+  "/password",
 ];
 
 const main = (page: Page) => page.getByRole("main");
@@ -146,10 +146,13 @@ test("a student sets up, edits and leaves", async ({ page }) => {
   ).toBeVisible();
   await inspect(page, "student");
 
-  // Pages for other people: teachers, visitors and new users.
+  // Pages for other people: teachers, visitors and new users. Each opens in
+  // its own tab, because Next.js follows a redirect with a late refresh.
   for (const path of ["/teacher", "/onboarding", "/login", "/signup"]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL("/student");
+    const tab = await page.context().newPage();
+    await tab.goto(path);
+    await expect(tab, path).toHaveURL("/student");
+    await tab.close();
   }
 
   await page
@@ -185,14 +188,17 @@ test("a teacher changes the password and deletes the account", async ({
     name: "Test Teacher",
     adult_confirmed_at: new Date().toISOString(),
   });
-  await page.goto("/login?next=/student");
+  await page.goto("/login");
   await logIn(page, user);
-  // Asked for a student page, but the database says teacher.
   await expect(page).toHaveURL("/teacher");
   await expect(page.getByText("Hello, Test Teacher")).toBeVisible();
   await inspect(page, "teacher");
+  const tab = await page.context().newPage();
+  await tab.goto("/student");
+  await expect(tab).toHaveURL("/teacher");
+  await tab.close();
 
-  await page.goto("/profile/password");
+  await page.goto("/password");
   await field(page, "New password").fill(user.password);
   await page.getByRole("button", { name: "Save password" }).click();
   await expect(page.getByText("already your password")).toBeVisible();
@@ -201,7 +207,7 @@ test("a teacher changes the password and deletes the account", async ({
   await expect(page.getByText("Your new password is saved.")).toBeVisible();
   await inspect(page, "password");
 
-  await page.getByRole("link", { name: "Back to profile" }).click();
+  await page.goto("/profile");
   await page.getByText("Delete account").click();
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByText("Type DELETE in capital")).toBeVisible();

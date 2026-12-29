@@ -18,6 +18,8 @@ export const profileSchema = z.object(profileFields);
 
 export const onboardingSchema = z.object({
   ...profileFields,
+  // Read from the device, so the user could not correct it here.
+  timezone: profileFields.timezone.catch("UTC"),
   role: z.enum(["student", "teacher"], {
     error: "Choose student or teacher.",
   }),

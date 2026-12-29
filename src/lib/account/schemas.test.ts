@@ -24,6 +24,12 @@ describe("onboarding form", () => {
     });
   });
 
+  it("uses UTC when the device reports an unknown timezone", () => {
+    expect(
+      readForm(onboardingSchema, form({ timezone: "Etc/Unknown" })),
+    ).toMatchObject({ data: { timezone: "UTC" } });
+  });
+
   it.each([
     ["adult", null],
     ["adult", "no"],
@@ -32,7 +38,6 @@ describe("onboarding form", () => {
     ["name", "   "],
     ["name", "x".repeat(81)],
     ["language", "fr"],
-    ["timezone", "Mars/Base"],
   ])("marks %s when it is %j", (field, value) => {
     const result = readForm(onboardingSchema, form({ [field]: value }));
     expect("state" in result && Object.keys(result.state.fields ?? {})).toEqual(

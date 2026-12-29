@@ -302,4 +302,58 @@ describe("a class shares only what it should", () => {
     expect(submit.error).toBeNull();
     expect(await visible()).toEqual([1, 1, 1]);
   }, 30_000);
+
+  it("shares finished documents, and nothing between classmates or after leaving", async () => {
+    const classmate = clients.otherStudent;
+    const { data: me } = await classmate.auth.getUser();
+    const membership = {
+      classroom_id: seeded.classroomId,
+      student_id: me.user?.id ?? "",
+    };
+    const shared = async () => {
+      const documents = await classmate.from("documents").select();
+      const chunks = await classmate.from("document_chunks").select();
+      const topics = await classmate.from("topics").select();
+      const exams = await classmate
+        .from("exams")
+        .select()
+        .eq("id", seeded.examId);
+      return [documents, chunks, topics, exams].map(({ data }) => data?.length);
+    };
+    const setStatus = (status: "ready" | "failed") =>
+      clients.teacher
+        .from("documents")
+        .update({ status })
+        .eq("classroom_id", seeded.classroomId);
+
+    expect(await shared()).toEqual([0, 0, 0, 0]);
+    const joined = await users.admin
+      .from("classroom_members")
+      .insert(membership);
+    expect(joined.error).toBeNull();
+    expect(await shared()).toEqual([1, 1, 5, 1]);
+    expect((await setStatus("failed")).error).toBeNull();
+    expect(await shared()).toEqual([0, 0, 5, 1]);
+    expect((await setStatus("ready")).error).toBeNull();
+
+    // The seeded student has an attempt, answers, papers and a membership.
+    for (const table of tables) {
+      const { data } = await from(classmate, table)
+        .select()
+        .eq(ownerColumn(table), student.id);
+      expect(data ?? [], table).toEqual([]);
+    }
+    expect((await classmate.from("exam_questions").select()).data).toEqual([]);
+    expect((await classmate.from("exam_answer_keys").select()).data).toEqual(
+      [],
+    );
+
+    const removed = await clients.teacher
+      .from("classroom_members")
+      .delete()
+      .match(membership)
+      .select();
+    expect(removed.data).toHaveLength(1);
+    expect(await shared()).toEqual([0, 0, 0, 0]);
+  });
 });

@@ -46,7 +46,7 @@ export default async function ProfilePage() {
       </Card>
       <div className="flex flex-wrap gap-3">
         <Button asChild variant="glass">
-          <Link href="/profile/password">Set a new password</Link>
+          <Link href="/password">Set a new password</Link>
         </Button>
         <SignOutButton />
       </div>

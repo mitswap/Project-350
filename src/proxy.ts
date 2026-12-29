@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Pages for visitors. Everything else matched below needs a login. */
@@ -32,7 +33,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+  // The login service did not answer. The page then shows its error state.
+  if (isAuthRetryableFetchError(error)) return response;
 
   const { pathname, search } = request.nextUrl;
   const isVisitorPage = VISITOR_PAGES.includes(pathname);
@@ -62,5 +65,6 @@ export const config = {
     "/student/:path*",
     "/teacher/:path*",
     "/profile/:path*",
+    "/password",
   ],
 };

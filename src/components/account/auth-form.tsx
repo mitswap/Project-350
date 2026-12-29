@@ -164,7 +164,7 @@ export function ForgotPasswordForm() {
       onSubmit={async (form) => {
         const { error } = await browserClient().auth.resetPasswordForEmail(
           read(form, "email"),
-          { redirectTo: callbackUrl("/profile/password") },
+          { redirectTo: callbackUrl("/password") },
         );
         if (error) return failed(error);
         return {

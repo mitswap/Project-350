@@ -19,14 +19,17 @@ async function deleteFiles(admin: SupabaseClient, userId: string) {
 }
 
 /**
- * Deletes a user's files, then the user; the database deletes their rows.
- * Files go first: if that fails, the account still exists and can try again.
- * `admin` must use the secret key.
+ * Deletes the profile (with it go all rows, and the right to upload), then the
+ * files, then the login. The login goes last, so that after a failure the user
+ * can still log in and try again. `admin` must use the secret key.
  */
 export async function deleteAccount(admin: SupabaseClient, userId: string) {
+  const { error: profileError } = await admin
+    .from("profiles")
+    .delete()
+    .eq("id", userId);
+  if (profileError) throw profileError;
   await deleteFiles(admin, userId);
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) throw error;
-  // Without a profile no upload is accepted, so this catches the last one.
-  await deleteFiles(admin, userId);
 }

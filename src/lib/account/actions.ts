@@ -29,13 +29,17 @@ export async function finishOnboarding(
 
   // The database function checks who is asking and allows this only once.
   const supabase = await serverClient();
-  const { error } = await supabase.rpc("complete_onboarding", {
-    p_role: role,
-    p_name: name,
-    p_language: language,
-    p_timezone: timezone,
-    p_is_adult: true,
-  });
+  const complete = (zone: string) =>
+    supabase.rpc("complete_onboarding", {
+      p_role: role,
+      p_name: name,
+      p_language: language,
+      p_timezone: zone,
+      p_is_adult: true,
+    });
+  let { error } = await complete(timezone);
+  // 23514: the browser may know a newer timezone than the database does.
+  if (error?.code === "23514") ({ error } = await complete("UTC"));
   // 23505: already done, in another tab or by a double click.
   if (error?.code === "23505") redirect("/home");
   // 42501: logged out. 23503: the account no longer exists.

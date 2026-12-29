@@ -1,6 +1,7 @@
 import "server-only";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { serverClient } from "@/lib/supabase/server";
 import { HOME, type Role } from "./paths";
@@ -10,6 +11,9 @@ import { HOME, type Role } from "./paths";
  * the database, never from the token or from anything the user can edit.
  */
 export const getViewer = cache(async () => {
+  // Keeps private content out of prefetched shells. Checking a token also needs
+  // the current time, which a shell may not read.
+  await connection();
   const supabase = await serverClient();
   const { data, error } = await supabase.auth.getClaims();
   // "The login service did not answer" is not "you are logged out".

@@ -73,6 +73,57 @@ it("refuses other file types, subfolders and replacing a file", async () => {
   expect(data).toMatchObject({ public: false, file_size_limit: 10_485_760 });
 }, 20_000);
 
+it("refuses signed upload links, which would skip the later checks", async () => {
+  const path = `${owner.id}/later.pdf`;
+  expect(
+    (await files(ownerClient).createSignedUploadUrl(path)).error,
+  ).not.toBeNull();
+});
+
+it("stops uploads when 50 MB are used", async () => {
+  const tenMegabytes = new Blob([new Uint8Array(10_485_760)], {
+    type: "application/pdf",
+  });
+  const filled = await Promise.all(
+    [1, 2, 3, 4, 5].map((n) =>
+      files(users.admin).upload(`${stranger.id}/big${n}.pdf`, tenMegabytes),
+    ),
+  );
+  expect(filled.map(({ error }) => error)).toEqual(Array(5).fill(null));
+  const path = `${stranger.id}/more.pdf`;
+  expect((await files(strangerClient).upload(path, PDF)).error).not.toBeNull();
+  await files(strangerClient).remove([`${stranger.id}/big1.pdf`]);
+  expect((await files(strangerClient).upload(path, PDF)).error).toBeNull();
+  await files(strangerClient).remove([path]);
+  await files(users.admin).remove(
+    [2, 3, 4, 5].map((n) => `${stranger.id}/big${n}.pdf`),
+  );
+}, 90_000);
+
+it("a document row cannot name a file outside its owner's folder", async () => {
+  const row = {
+    owner_id: owner.id,
+    kind: "paper",
+    file_name: "x.pdf",
+    sha256: "0".repeat(64),
+  } as const;
+  for (const storage_path of [
+    `${stranger.id}/one.pdf`,
+    `${owner.id}/../${stranger.id}/one.pdf`,
+    `${owner.id}/..`,
+    owner.id,
+  ]) {
+    const { error } = await ownerClient
+      .from("documents")
+      .insert({ ...row, storage_path });
+    expect(error?.code, storage_path).toBe("23514");
+  }
+  const fine = await ownerClient
+    .from("documents")
+    .insert({ ...row, storage_path: `${owner.id}/one.pdf` });
+  expect(fine.error).toBeNull();
+});
+
 it("deleting an account removes its files, rows and login", async () => {
   await files(ownerClient).upload(`${owner.id}/two.pdf`, PDF);
   await files(strangerClient).upload(`${stranger.id}/keep.pdf`, PDF);

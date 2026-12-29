@@ -106,6 +106,27 @@ export async function seedClass(
     status: "published",
     published_at: new Date().toISOString(),
   });
+  const notes =
+    "A queue is first in, first out. A stack is last in, first out.";
+  const handout = await insertOne("documents", {
+    owner_id: teacherId,
+    subject_id: taught.id,
+    classroom_id: classroom.id,
+    kind: "material",
+    status: "ready",
+    file_name: "Lecture 2.txt",
+    source_text: notes,
+    sha256: sha256(notes),
+  });
+  await insert("document_chunks", [
+    {
+      owner_id: teacherId,
+      document_id: handout.id,
+      position: 0,
+      page: 1,
+      content: notes,
+    },
+  ]);
   const topicIds: string[] = [];
   for (const [position, { title, topics }] of SYLLABUS.entries()) {
     const chapter = await insertOne("chapters", {

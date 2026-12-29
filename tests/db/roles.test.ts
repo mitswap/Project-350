@@ -99,6 +99,15 @@ it("a student cannot write to any teacher table", async () => {
     prompt: "?",
   } as const;
   const id = crypto.randomUUID();
+  const stars = await student.from("topic_stats").insert({
+    owner_id: studentId,
+    topic_id: id,
+    papers_with_topic: 1,
+    total_papers: 1,
+    score: 1,
+    stars: 5,
+  });
+  expect(stars.error?.code).toBe(DENIED);
   for (const { error } of [
     await student.from("question_bank").insert({ ...question, answer: {} }),
     await student.from("exams").insert({ owner_id: studentId, title: "x" }),
