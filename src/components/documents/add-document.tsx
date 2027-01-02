@@ -33,6 +33,36 @@ type Upload = {
   duplicateOf?: string;
 };
 
+const WORDS = {
+  paper: {
+    add: "Add question papers",
+    choose: "Choose files",
+    files: "Paper files",
+    photo: "Photo of a paper",
+    hint: "Each file counts as one exam, so put all pages of an exam in one PDF.",
+    paste: "Paste or type a paper",
+    text: "Text of the paper",
+  },
+  syllabus: {
+    add: "Add your syllabus",
+    choose: "Choose a file",
+    files: "Syllabus file",
+    photo: "Photo of the syllabus",
+    hint: "",
+    paste: "Paste or type a syllabus",
+    text: "Text of the syllabus",
+  },
+  material: {
+    add: "Add your notes",
+    choose: "Choose notes",
+    files: "Note files",
+    photo: "Photo of your notes",
+    hint: "For example lecture notes or a chapter, up to 40 pages in each file (5 if they are scanned).",
+    paste: "Paste or type notes",
+    text: "Text of the notes",
+  },
+};
+
 const documentPath = (id: string) => `/student/documents/${id}`;
 
 function Problem({
@@ -60,7 +90,8 @@ function Problem({
 export function AddDocument({ subjectId, kind }: AddTarget) {
   const router = useRouter();
   const target = { subjectId, kind };
-  const isPaper = kind === "paper";
+  const words = WORDS[kind];
+  const isMany = kind !== "syllabus";
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [leftOut, setLeftOut] = useState("");
@@ -71,7 +102,7 @@ export function AddDocument({ subjectId, kind }: AddTarget) {
 
   async function add(list: FileList | null) {
     const all = [...(list ?? [])];
-    const limit = isPaper ? MAX_AT_ONCE : 1;
+    const limit = isMany ? MAX_AT_ONCE : 1;
     if (all.length === 0) return;
     if (isUploading) {
       setLeftOut("Wait until these uploads are finished, then add more.");
@@ -132,9 +163,7 @@ export function AddDocument({ subjectId, kind }: AddTarget) {
           isDragging && "border-primary",
         )}
       >
-        <p className="font-semibold">
-          {isPaper ? "Add question papers" : "Add your syllabus"}
-        </p>
+        <p className="font-semibold">{words.add}</p>
         <div className="flex flex-wrap justify-center gap-3">
           <Button
             disabled={isUploading}
@@ -142,7 +171,7 @@ export function AddDocument({ subjectId, kind }: AddTarget) {
             onClick={() => files.current?.click()}
           >
             <FileUp aria-hidden />
-            {isPaper ? "Choose files" : "Choose a file"}
+            {words.choose}
           </Button>
           <Button
             variant="glass"
@@ -159,8 +188,8 @@ export function AddDocument({ subjectId, kind }: AddTarget) {
           type="file"
           hidden
           accept={ACCEPT}
-          multiple={isPaper}
-          aria-label={isPaper ? "Paper files" : "Syllabus file"}
+          multiple={isMany}
+          aria-label={words.files}
           onChange={(event) => {
             void add(event.target.files);
             event.target.value = "";
@@ -172,15 +201,15 @@ export function AddDocument({ subjectId, kind }: AddTarget) {
           hidden
           accept="image/*"
           capture="environment"
-          aria-label={isPaper ? "Photo of a paper" : "Photo of the syllabus"}
+          aria-label={words.photo}
           onChange={(event) => {
             void add(event.target.files);
             event.target.value = "";
           }}
         />
         <p id={hintId} className="text-sm text-muted">
-          {isPaper
-            ? "Drop files here, or choose them. Each file counts as one exam, so put all pages of an exam in one PDF."
+          {isMany
+            ? `Drop files here, or choose them. ${words.hint}`
             : "Drop a file here, or choose one."}{" "}
           PDF, JPG, PNG or WebP, up to 10 MB.
         </p>
@@ -228,7 +257,7 @@ function TextForm({ target }: { target: AddTarget }) {
     error: string;
     duplicateOf?: string;
   }>();
-  const isPaper = target.kind === "paper";
+  const words = WORDS[target.kind];
 
   const run = (action: () => Promise<AddResult>) =>
     startTransition(async () => {
@@ -242,16 +271,10 @@ function TextForm({ target }: { target: AddTarget }) {
     });
 
   return (
-    <Disclosure
-      summary={
-        <span className="font-semibold">
-          {isPaper ? "Paste or type a paper" : "Paste or type a syllabus"}
-        </span>
-      }
-    >
+    <Disclosure summary={<span className="font-semibold">{words.paste}</span>}>
       <div className="flex flex-col gap-4">
         <TextAreaField
-          label={isPaper ? "Text of the paper" : "Text of the syllabus"}
+          label={words.text}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
@@ -263,13 +286,15 @@ function TextForm({ target }: { target: AddTarget }) {
           >
             {isPending ? "Adding…" : "Use this text"}
           </Button>
-          <Button
-            variant="glass"
-            disabled={isPending}
-            onClick={() => run(() => addByHand(target))}
-          >
-            Type it step by step
-          </Button>
+          {target.kind !== "material" && (
+            <Button
+              variant="glass"
+              disabled={isPending}
+              onClick={() => run(() => addByHand(target))}
+            >
+              Type it step by step
+            </Button>
+          )}
         </div>
       </div>
     </Disclosure>

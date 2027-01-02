@@ -27,7 +27,7 @@ export function AddSection({
   ) : (
     <>
       <AiNotice />
-      <TypeByHand {...target} />
+      {target.kind !== "material" && <TypeByHand {...target} />}
     </>
   );
 }

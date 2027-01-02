@@ -7,6 +7,7 @@ import { AddSection, UploadLimits } from "@/components/documents/add-section";
 import { DeleteSubjectButton } from "@/components/documents/document-buttons";
 import { DocumentList } from "@/components/documents/document-list";
 import { SampleNotice } from "@/components/documents/sample-notice";
+import { NewChatButton } from "@/components/tutor/new-chat-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -18,6 +19,12 @@ import { plural } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Subject" };
 export const maxDuration = 300;
+
+const KINDS = {
+  paper: "Question paper",
+  syllabus: "Syllabus",
+  material: "Notes",
+};
 
 const SAVED: Record<string, string> = {
   paper: "The paper is saved.",
@@ -47,7 +54,7 @@ export default async function SubjectPage({
     const paper = paperOf.get(document.id);
     const syllabus = syllabusOf.get(document.id);
     let title = document.file_name;
-    let detail = document.kind === "paper" ? "Question paper" : "Syllabus";
+    let detail = KINDS[document.kind];
     if (paper) {
       title = [paper.exam_name, paper.year].filter(Boolean).join(" ") || title;
       detail = `${plural(paper.extracted_questions[0]?.count ?? 0, "question")}, ${paper.year ?? "year unknown"}`;
@@ -62,6 +69,9 @@ export default async function SubjectPage({
   });
   const syllabusDocuments = listed.filter(({ kind }) => kind === "syllabus");
   const paperDocuments = listed.filter(({ kind }) => kind === "paper");
+
+  const noteDocuments = listed.filter(({ kind }) => kind === "material");
+  const canAsk = documents.some(({ status }) => status === "ready");
 
   return (
     <>
@@ -91,6 +101,18 @@ export default async function SubjectPage({
               <Star aria-hidden /> See my topics
             </Link>
           </Button>
+        </Card>
+      )}
+
+      {canAsk && (
+        <Card solid className="flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1 basis-56">
+            <h2 className="text-2xl font-semibold">AI tutor</h2>
+            <p className="text-muted">
+              Ask about this subject. Answers name the file they come from.
+            </p>
+          </div>
+          <NewChatButton subjectId={id} />
         </Card>
       )}
 
@@ -127,6 +149,23 @@ export default async function SubjectPage({
         )}
         {(state.hasAcceptedNotice || syllabusDocuments.length > 0) && (
           <AddSection state={state} subjectId={id} kind="paper" />
+        )}
+      </section>
+
+      <section aria-labelledby="notes" className="flex flex-col gap-4">
+        <div>
+          <h2 id="notes" className="text-2xl font-semibold">
+            Notes
+          </h2>
+          <p className="text-muted">
+            For the tutor only. Notes do not change any stars.
+          </p>
+        </div>
+        {noteDocuments.length > 0 && <DocumentList documents={noteDocuments} />}
+        {state.hasAcceptedNotice ? (
+          <AddSection state={state} subjectId={id} kind="material" />
+        ) : (
+          <p>Accept the notice about AI above to add notes.</p>
         )}
         <UploadLimits {...state} />
       </section>

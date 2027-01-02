@@ -1,6 +1,6 @@
 import { extractText, getDocumentProxy } from "unpdf";
 import { DocumentError } from "./errors";
-import { MAX_PAGES } from "./files";
+import { MAX_PAGES, PAGE_BREAK } from "./files";
 
 /** Less than this on a page is a header, a watermark or nothing. */
 const MIN_PAGE_TEXT = 100;
@@ -53,7 +53,7 @@ export async function readPdf(
     } catch {
       throw new DocumentError("corrupt");
     }
-    const text = isReadable(pages) ? pages.join("\n\n").trim() : null;
+    const text = isReadable(pages) ? pages.join(`\n${PAGE_BREAK}`) : null;
     return { pageCount, text };
   } finally {
     await pdf.loadingTask.destroy();

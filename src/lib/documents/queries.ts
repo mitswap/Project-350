@@ -125,6 +125,18 @@ export async function getSavedSyllabus(userId: string, documentId: string) {
   return syllabus;
 }
 
+export async function getNotes(userId: string, documentId: string) {
+  const supabase = await serverClient();
+  const notes = maybe(
+    await supabase
+      .from("documents")
+      .select("extracted_text, source_text")
+      .match({ id: documentId, owner_id: userId })
+      .maybeSingle(),
+  );
+  return notes?.extracted_text ?? notes?.source_text ?? "";
+}
+
 /** The user's files as Storage sees them, which is what the quota counts. */
 export async function listFiles(supabase: Client, userId: string) {
   const { data, error } = await supabase.storage

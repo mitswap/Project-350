@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseEnv } from "@/lib/env";
 import type { Database } from "@/lib/supabase/database.types";
+import { embedTexts } from "./embed";
 import { modelsFor } from "./models";
 import { runTask } from "./run";
+import { streamTutor } from "./stream";
 import {
   MATCH_TOPICS,
   STRUCTURE_PAPER,
@@ -10,6 +12,7 @@ import {
   TRANSCRIBE,
   type TaskOutput,
 } from "./tasks";
+import type { TutorPrompt } from "./tutor";
 
 export { AiError } from "./errors";
 
@@ -51,5 +54,18 @@ export function aiFor(
       text: string,
       isUsable: (output: TaskOutput<typeof MATCH_TOPICS>) => boolean,
     ) => runTask(MATCH_TOPICS, { text }, context, isUsable),
+    /** Ends early, without an error, when `signal` is aborted. */
+    tutor: (prompt: TutorPrompt, signal: AbortSignal) =>
+      streamTutor(prompt, { ...context, signal }),
+    // In the form that Google asks for. Null: search by words only.
+    embedDocument: (texts: string[]) =>
+      embedTexts(
+        texts.map((text) => `title: none | text: ${text}`),
+        context,
+      ),
+    embedQuestion: async (text: string) =>
+      (
+        await embedTexts([`task: search result | query: ${text}`], context)
+      )?.[0] ?? null,
   };
 }

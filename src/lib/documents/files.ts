@@ -6,6 +6,8 @@ export const MAX_PAGES = 40;
 export const MAX_SCANNED_PAGES = 5;
 /** Longer text would not fit in one AI answer. */
 export const MAX_TEXT = 60_000;
+/** Between the pages of an extracted text (form feed), for citing the right page. */
+export const PAGE_BREAK = "\f";
 
 export const FILE_TYPES = {
   "application/pdf": "pdf",
