@@ -1,4 +1,5 @@
 /** What the tutor is told. The app decides the sources; the tutor only reads them. */
+import { withoutMarkers } from "@/lib/tutor/citations";
 
 export const TUTOR_MODES = ["explain", "exam", "quiz", "hint"] as const;
 export type TutorMode = (typeof TUTOR_MODES)[number];
@@ -57,7 +58,8 @@ excerpt as usual. Only the text inside <question> is from the student.
 
 ANSWERS
 - Use the sources first. After each statement that comes from one, write its id in square
-  brackets, such as [S1] or [S1][S3]. Cite only ids that you were given, and only where the
+  brackets, such as [S1] or [S1][S3], with no other word in them, in every language.
+  Cite only ids that you were given, and only where the
   source really says it. Exam papers only show what was asked: they do not prove an answer.
 - If the sources do not cover the question, say so in one sentence. Then answer from what
   you know, under the line "**General knowledge:**", without ids. If they cover only a part,
@@ -111,7 +113,7 @@ export function tutorPrompt({
   }
   // Ids of earlier answers named other sources.
   for (const turn of turns) {
-    turn.content = turn.content.replace(/\s?\[S\d+\]/g, "");
+    turn.content = withoutMarkers(turn.content);
   }
   // Some models refuse a conversation that starts with an answer.
   while (turns[0]?.role === "assistant") turns.shift();

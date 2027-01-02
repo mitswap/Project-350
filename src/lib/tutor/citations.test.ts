@@ -4,6 +4,7 @@ import {
   citedSources,
   splitMarkers,
   withMath,
+  withoutMarkers,
   type Message,
 } from "./citations";
 
@@ -15,6 +16,27 @@ it("counts only sources that exist, and not in code or math", () => {
     1, 2, 3,
   ]);
   expect(cited("`a[S1]`\n```\nx [S2]\n```\n[1] S3")).toEqual([]);
+});
+
+it("accepts the word that real models put before an id", () => {
+  for (const marker of [
+    "[সোর্স: S1]",
+    "[Source S1]",
+    "[উৎস S১]",
+    "[Sources: S1]",
+    "[ S1 ]",
+  ]) {
+    expect(cited(`Fact. ${marker}`), marker).toEqual([1]);
+    expect(splitMarkers(`Fact ${marker}.`, [1]), marker).toEqual([
+      { text: "Fact" },
+      { cite: 1 },
+      { text: "." },
+    ]);
+    expect(withoutMarkers(`Fact ${marker}.`), marker).toBe("Fact.");
+  }
+  expect(cited("[Source S1, Source S3]")).toEqual([1, 3]);
+  // Names in a diagram are not citations.
+  expect(cited("[s1] [state S1] [Source 2] [resource S1]")).toEqual([]);
 });
 
 it("leaves names in round brackets alone", () => {

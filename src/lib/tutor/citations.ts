@@ -1,10 +1,22 @@
 import { z } from "zod";
 
+/** Real models add one of these words, also in Bangla: [Source S1], [সোর্স: S1]. */
+const ID = String.raw`(?:(?:[Ss]ources?|সোর্স|উৎস|সূত্র)\s*[:：]?\s*)?S[\d০-৯]+`;
 /** [S1], [S1, S3], and the brackets that some models prefer: 【S1】. */
-const MARKER = /\s?[[【](S\d+(?:\s*[,;]\s*S\d+)*)[\]】]/g;
+const MARKER = new RegExp(
+  String.raw`\s?[[【]\s*(${ID}(?:\s*[,;]\s*${ID})*)\s*[\]】]`,
+  "g",
+);
 
 const idsIn = (list: string) =>
-  [...list.matchAll(/\d+/g)].map(([digits]) => Number(digits));
+  [...list.matchAll(/[\d০-৯]+/g)].map(([digits]) =>
+    Number(
+      digits.replace(/[০-৯]/g, (one) => String("০১২৩৪৫৬৭৮৯".indexOf(one))),
+    ),
+  );
+
+/** For earlier answers in a chat, whose ids mean other sources by now. */
+export const withoutMarkers = (text: string) => text.replace(MARKER, "");
 
 /** What is stored with an answer. The text of a source is never copied here. */
 export const citationsSchema = z.array(
