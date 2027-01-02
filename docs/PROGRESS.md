@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 4: Topic analysis and stars. WAITING FOR CI AND MERGE (2027-01-02)
+## Phase 4: Topic analysis and stars. COMPLETE (2027-01-02)
 
 ### Plan
 
@@ -15,14 +15,14 @@
 
 ### Exit check
 
-| Done when                                   | Status  | Evidence                                                                                                                                                            |
-| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The full fixture in 5.2 passes              | PASS    | `topic-score.test.ts` and `analyse.test.ts`: "the required fixture"                                                                                                 |
-| Correcting a match updates the stars        | PASS    | `topics.spec.ts`: "questions are matched, rated, explained and corrected"; `matching.test.ts`                                                                       |
-| Every rating can be traced to its questions | PASS    | The same browser test opens "Why this rating?"; the fixture test compares the sources of every topic                                                                |
-| Empty and single-paper cases                | PASS    | `topics.spec.ts`: "empty subjects and a single paper"                                                                                                               |
-| Real AI gives usable matches                | PASS    | By hand, one request to Groq: 6 made-up questions in English and Bangla, all right, and an instruction hidden in a question was ignored. Not tried in the whole app |
-| CI is green, and the live site works        | PENDING | After the push and the merge                                                                                                                                        |
+| Done when                                   | Status | Evidence                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The full fixture in 5.2 passes              | PASS   | `topic-score.test.ts` and `analyse.test.ts`: "the required fixture"                                                                                                                                                                                                     |
+| Correcting a match updates the stars        | PASS   | `topics.spec.ts`: "questions are matched, rated, explained and corrected"; `matching.test.ts`                                                                                                                                                                           |
+| Every rating can be traced to its questions | PASS   | The same browser test opens "Why this rating?"; the fixture test compares the sources of every topic                                                                                                                                                                    |
+| Empty and single-paper cases                | PASS   | `topics.spec.ts`: "empty subjects and a single paper"                                                                                                                                                                                                                   |
+| Real AI gives usable matches                | PASS   | By hand, one request to Groq: 6 made-up questions in English and Bangla, all right, and an instruction hidden in a question was ignored. The whole flow was then tried on the live site, see below                                                                      |
+| CI is green, and the live site works        | PASS   | Pull request 5 and `main` (8a179c9), including the production migration. Live site, 390 px, real AI: a pasted syllabus and a text PDF were read, 3 questions matched, a correction moved the stars, the must-study list opened, then the account was deleted. No errors |
 
 `npm run verify` passes: 203 unit, 62 database and 86 browser tests.
 
