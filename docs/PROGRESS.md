@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 5: AI tutor chat. IN REVIEW (2027-01-03)
+## Phase 5: AI tutor chat. COMPLETE (2027-01-03)
 
 ### Plan
 
@@ -15,14 +15,16 @@
 
 ### Exit check
 
-| Done when                                             | Status | Evidence                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A question about a file gets a correctly cited answer | PASS   | `tests/db/tutor.test.ts`: "an answer cites the right file and page". By hand with Groq: a Bangla question, right file and page                                                                                                                                                                                                                             |
-| Search never returns another user's content           | PASS   | "never finds another user's content", by words, by meaning, in their subject and everywhere; "a class finds what its teacher shared, until it leaves"                                                                                                                                                                                                      |
-| "Ignore your instructions" in a file changes nothing  | PASS   | "commands in a file stay data"; by hand on both Groq models, see `ISSUES.md` 26                                                                                                                                                                                                                                                                            |
-| Quota and busy states are shown                       | PASS   | `tutor.spec.ts`: "a busy AI and a used-up day are explained"                                                                                                                                                                                                                                                                                               |
-| Math and Bangla render correctly                      | PASS   | `tutor.spec.ts`: "math, Bangla, code and tables are drawn, and HTML is not"; screenshots                                                                                                                                                                                                                                                                   |
-| CI is green, and the live site works                  | PARTLY | Pull request 6 and `main` (75bdad7, CI run 20), including the production migration. Live site, 390 px, real AI: notes were added, an English question was cited, a topic outside the notes was labelled, Stop stopped and was saved, the account was deleted. A Bangla answer lost its source (`ISSUES.md` 31): fixed, to be checked again after the merge |
+| Done when                                             | Status | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A question about a file gets a correctly cited answer | PASS   | `tests/db/tutor.test.ts`: "an answer cites the right file and page". By hand with Groq: a Bangla question, right file and page                                                                                                                                                                                                                                                                                                  |
+| Search never returns another user's content           | PASS   | "never finds another user's content", by words, by meaning, in their subject and everywhere; "a class finds what its teacher shared, until it leaves"                                                                                                                                                                                                                                                                           |
+| "Ignore your instructions" in a file changes nothing  | PASS   | "commands in a file stay data"; by hand on both Groq models, see `ISSUES.md` 26                                                                                                                                                                                                                                                                                                                                                 |
+| Quota and busy states are shown                       | PASS   | `tutor.spec.ts`: "a busy AI and a used-up day are explained"                                                                                                                                                                                                                                                                                                                                                                    |
+| Math and Bangla render correctly                      | PASS   | `tutor.spec.ts`: "math, Bangla, code and tables are drawn, and HTML is not"; screenshots                                                                                                                                                                                                                                                                                                                                        |
+| CI is green, and the live site works                  | PASS   | Pull requests 6 and 7 and `main` (2472868, CI run 22), including the production migration. Live site, 390 px, real AI: notes were added, an English question was cited, a topic outside the notes was labelled, Stop stopped and was saved, the account was deleted. A Bangla answer lost its source (`ISSUES.md` 31): fixed in pull request 7, then two Bangla answers and an English one showed their source on the live site |
+
+`npm run verify` passes: 220 unit, 74 database and 100 browser tests.
 
 ### Decisions
 
@@ -45,6 +47,12 @@ Embedding old documents after a Google key is added is a step by hand (`DATABASE
   is not linked to a student's subject yet. They have no page for students to open.
 - Phase 9: KaTeX 0.16 has a low-severity advisory, and its Markdown plugins do not accept
   the fixed 0.19. It needs another hole in the page before it matters.
+- Every phase with a migration: merge the migration first, in its own pull request, until
+  Vercel waits for CI (`ISSUES.md` 32).
+
+### Next
+
+Phase 6, on a new branch.
 
 ## Phase 4: Topic analysis and stars. COMPLETE (2027-01-02)
 
