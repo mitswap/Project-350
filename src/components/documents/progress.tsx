@@ -8,6 +8,8 @@ import { resumeDocument } from "@/lib/documents/actions";
 
 const POLL_MS = 2_500;
 const STEPS = ["uploaded", "extracting", "structuring"] as const;
+/** Notes have no questions or chapters to find. */
+const NOTES_STEPS = ["uploaded", "extracting"] as const;
 const LABELS = {
   uploaded: "Saved",
   extracting: "Reading the text",
@@ -19,10 +21,12 @@ export function Progress({
   id,
   status,
   isStalled,
+  isNotes = false,
 }: {
   id: string;
   status: (typeof STEPS)[number];
   isStalled: boolean;
+  isNotes?: boolean;
 }) {
   const router = useRouter();
   useEffect(() => {
@@ -38,14 +42,16 @@ export function Progress({
     return () => clearInterval(timer);
   }, [router, id, isStalled]);
 
-  const current = STEPS.indexOf(status);
+  const steps = isNotes ? NOTES_STEPS : STEPS;
+  // Pasted notes skip the reading, and are then ready at once.
+  const current = Math.min(STEPS.indexOf(status), steps.length - 1);
   return (
     <Card solid className="flex flex-col gap-5">
       <p role="status" className="text-xl font-semibold">
-        {LABELS[status]}…
+        {LABELS[steps[current]!]}…
       </p>
       <ol className="flex flex-col gap-3">
-        {STEPS.map((step, index) => (
+        {steps.map((step, index) => (
           <li
             key={step}
             aria-current={index === current ? "step" : undefined}

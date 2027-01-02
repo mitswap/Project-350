@@ -15,12 +15,13 @@ export function AiNotice() {
     <Card solid className="flex flex-col gap-4">
       <h3 className="flex items-center gap-3 text-lg font-semibold">
         <ShieldCheck aria-hidden className="size-6 shrink-0 text-primary" />
-        Before your first upload
+        Before you use AI
       </h3>
       <ul className="flex list-disc flex-col gap-2 pl-5">
         <li>
-          EasyPrep sends the content of your papers and syllabi to free AI
-          services: Groq, and Google if it is available.
+          EasyPrep sends the content of your papers, syllabi and notes, and your
+          messages to the tutor, to free AI services: Groq, and Google if it is
+          available.
         </li>
         <li>
           Google may use it to improve its products, and people may read it.

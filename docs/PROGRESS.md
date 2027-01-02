@@ -1,6 +1,52 @@
 # Progress
 
-## Phase 4: Topic analysis and stars. WAITING FOR CI AND MERGE (2027-01-02)
+## Phase 5: AI tutor chat. IN REVIEW (2027-01-03)
+
+### Plan
+
+- **Files:** `src/lib/tutor` (chunks, search, answers, citations), streaming in `src/lib/ai`,
+  `/api/tutor`, the tutor pages, and an upload for notes.
+- **Database:** `indexed_at` on documents, `stopped` on messages, `save_chunks()` and
+  `search_chunks()`. Nothing is removed.
+- **Tests:** search against strangers and classes, citations, commands hidden in files,
+  stopping, retrying, quota, and browser journeys with math and Bangla.
+- **Risks:** no free embeddings; few tokens a minute; commands hidden in files.
+- **Owner:** nothing to set up.
+
+### Exit check
+
+| Done when                                             | Status       | Evidence                                                                                                                                              |
+| ----------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A question about a file gets a correctly cited answer | PASS         | `tests/db/tutor.test.ts`: "an answer cites the right file and page". By hand with Groq: a Bangla question, right file and page                        |
+| Search never returns another user's content           | PASS         | "never finds another user's content", by words, by meaning, in their subject and everywhere; "a class finds what its teacher shared, until it leaves" |
+| "Ignore your instructions" in a file changes nothing  | PASS         | "commands in a file stay data"; by hand on both Groq models, see `ISSUES.md` 26                                                                       |
+| Quota and busy states are shown                       | PASS         | `tutor.spec.ts`: "a busy AI and a used-up day are explained"                                                                                          |
+| Math and Bangla render correctly                      | PASS         | `tutor.spec.ts`: "math, Bangla, code and tables are drawn, and HTML is not"; screenshots                                                              |
+| CI is green, and the live site works                  | NOT VERIFIED |                                                                                                                                                       |
+
+### Decisions
+
+- **Text search, with embeddings only if Google works.** Groq has none. See `LIMITS.md`.
+- **Notes can be uploaded.** The plan only had papers and syllabi, which hold questions and
+  no answers, so the tutor would rarely have had anything to cite.
+- **Answers are not cached,** because "New answer" should give a new one.
+- Code checks that a cited source exists. It cannot check that the source supports the
+  sentence, so each citation opens the original text.
+
+### Independent review (2027-01-03)
+
+Eleven findings, none critical, two high (`ISSUES.md` 28 and 29). Nine are fixed in code. A
+failed try uses one of the 25 requests, so the page now says "requests" and not "answers".
+Embedding old documents after a Google key is added is a step by hand (`DATABASE.md`).
+
+### Notes for later phases
+
+- Phase 7: class documents are found only in a chat about "All subjects", because a class
+  is not linked to a student's subject yet. They have no page for students to open.
+- Phase 9: KaTeX 0.16 has a low-severity advisory, and its Markdown plugins do not accept
+  the fixed 0.19. It needs another hole in the page before it matters.
+
+## Phase 4: Topic analysis and stars. COMPLETE (2027-01-02)
 
 ### Plan
 
@@ -15,14 +61,14 @@
 
 ### Exit check
 
-| Done when                                   | Status  | Evidence                                                                                                                                                            |
-| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The full fixture in 5.2 passes              | PASS    | `topic-score.test.ts` and `analyse.test.ts`: "the required fixture"                                                                                                 |
-| Correcting a match updates the stars        | PASS    | `topics.spec.ts`: "questions are matched, rated, explained and corrected"; `matching.test.ts`                                                                       |
-| Every rating can be traced to its questions | PASS    | The same browser test opens "Why this rating?"; the fixture test compares the sources of every topic                                                                |
-| Empty and single-paper cases                | PASS    | `topics.spec.ts`: "empty subjects and a single paper"                                                                                                               |
-| Real AI gives usable matches                | PASS    | By hand, one request to Groq: 6 made-up questions in English and Bangla, all right, and an instruction hidden in a question was ignored. Not tried in the whole app |
-| CI is green, and the live site works        | PENDING | After the push and the merge                                                                                                                                        |
+| Done when                                   | Status | Evidence                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The full fixture in 5.2 passes              | PASS   | `topic-score.test.ts` and `analyse.test.ts`: "the required fixture"                                                                                                                                                                                                     |
+| Correcting a match updates the stars        | PASS   | `topics.spec.ts`: "questions are matched, rated, explained and corrected"; `matching.test.ts`                                                                                                                                                                           |
+| Every rating can be traced to its questions | PASS   | The same browser test opens "Why this rating?"; the fixture test compares the sources of every topic                                                                                                                                                                    |
+| Empty and single-paper cases                | PASS   | `topics.spec.ts`: "empty subjects and a single paper"                                                                                                                                                                                                                   |
+| Real AI gives usable matches                | PASS   | By hand, one request to Groq: 6 made-up questions in English and Bangla, all right, and an instruction hidden in a question was ignored. The whole flow was then tried on the live site, see below                                                                      |
+| CI is green, and the live site works        | PASS   | Pull request 5 and `main` (8a179c9), including the production migration. Live site, 390 px, real AI: a pasted syllabus and a text PDF were read, 3 questions matched, a correction moved the stars, the must-study list opened, then the account was deleted. No errors |
 
 `npm run verify` passes: 203 unit, 62 database and 86 browser tests.
 

@@ -2,12 +2,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { AiError, aiFor } from "@/lib/ai";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { paperFromAi, syllabusFromAi } from "./draft";
+import { prepareSearch } from "@/lib/tutor/index-documents";
 import { DocumentError, type ProblemCode } from "./errors";
 import {
   checkFile,
   detectFileType,
+  joinPages,
   MAX_SCANNED_PAGES,
   MAX_TEXT,
+  PAGE_BREAK,
   sha256Hex,
 } from "./files";
 import { readPdf } from "./pdf";
@@ -62,7 +65,20 @@ export async function processDocument(
       if (!(await save({ ...read, status: "structuring" }))) return;
     }
     if (text.length > MAX_TEXT) throw new DocumentError("too_long");
-    const draft = await structure(admin, document, text, ai);
+    if (document.kind === "material") {
+      // Notes have no parts to review.
+      if (await save({ status: "ready", processing_started_at: null })) {
+        // Never throws: the notes are fine, and the next question tries again.
+        await prepareSearch(admin, ownerId, document.subject_id);
+      }
+      return;
+    }
+    const draft = await structure(
+      admin,
+      document,
+      text.replaceAll(PAGE_BREAK, "\n"),
+      ai,
+    );
     await save({
       status: "review",
       draft: draft as unknown as Json,
@@ -107,10 +123,10 @@ async function extract(admin: Admin, document: DocumentRow, ai: Ai) {
     for (const picture of await toPictures(bytes, type, pageCount)) {
       pages.push((await ai.readPicture(picture)).text);
     }
-    text = pages.join("\n\n");
+    text = joinPages(pages);
   }
-  const clean = text.replaceAll("\0", "").toWellFormed().trim();
-  if (!clean) throw new DocumentError("nothing_found");
+  const clean = text.replaceAll("\0", "").toWellFormed();
+  if (!clean.trim()) throw new DocumentError("nothing_found");
   if (clean.length > MAX_TEXT) throw new DocumentError("too_long");
   return {
     extracted_text: clean,

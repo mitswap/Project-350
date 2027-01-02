@@ -14,6 +14,7 @@ import { Progress } from "@/components/documents/progress";
 import { SampleNotice } from "@/components/documents/sample-notice";
 import { StatusBadge } from "@/components/documents/status-badge";
 import { SyllabusEditor } from "@/components/documents/syllabus-editor";
+import { NewChatButton } from "@/components/tutor/new-chat-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Message } from "@/components/ui/message";
@@ -25,8 +26,10 @@ import {
   QUESTION_TYPES,
 } from "@/lib/documents/draft";
 import { problemFor } from "@/lib/documents/errors";
+import { PAGE_BREAK } from "@/lib/documents/files";
 import {
   getDocument,
+  getNotes,
   getSavedPaper,
   getSavedSyllabus,
 } from "@/lib/documents/queries";
@@ -34,6 +37,18 @@ import { plural } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Document" };
 export const maxDuration = 300;
+
+const DELETE = {
+  paper: {
+    label: "Delete paper",
+    what: "this paper, its questions and its file",
+  },
+  syllabus: {
+    label: "Delete syllabus",
+    what: "this syllabus, its topics and its file",
+  },
+  material: { label: "Delete notes", what: "these notes and their file" },
+};
 
 type StoredDocument = NonNullable<Awaited<ReturnType<typeof getDocument>>>;
 
@@ -44,8 +59,7 @@ export default async function DocumentPage({
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const document = await getDocument(viewer.id, id);
-  // Class handouts (kind "material") have no page yet.
-  if (!document || document.kind === "material") notFound();
+  if (!document) notFound();
   const { subject_id: subjectId, subjects: subject, status } = document;
 
   return (
@@ -76,17 +90,7 @@ export default async function DocumentPage({
           {status === "ready" && document.storage_path && (
             <DeleteFileButton id={id} />
           )}
-          <DeleteDocumentButton
-            id={id}
-            label={
-              document.kind === "paper" ? "Delete paper" : "Delete syllabus"
-            }
-            what={
-              document.kind === "paper"
-                ? "this paper, its questions and its file"
-                : "this syllabus, its topics and its file"
-            }
-          />
+          <DeleteDocumentButton id={id} {...DELETE[document.kind]} />
         </div>
       )}
     </>
@@ -106,7 +110,12 @@ function Body({
     case "extracting":
     case "structuring":
       return (
-        <Progress id={id} status={status} isStalled={document.isStalled} />
+        <Progress
+          id={id}
+          status={status}
+          isStalled={document.isStalled}
+          isNotes={kind === "material"}
+        />
       );
     case "failed": {
       const { title, help, canRetry } = problemFor(document.error_code);
@@ -117,7 +126,7 @@ function Body({
           action={
             <div className="flex flex-wrap justify-center gap-3">
               {canRetry && <RetryButton id={id} />}
-              <ByHandButton id={id} />
+              {kind !== "material" && <ByHandButton id={id} />}
               <DeleteDocumentButton id={id} label="Delete" what="this file" />
             </div>
           }
@@ -153,6 +162,9 @@ function Body({
       );
     }
     case "ready":
+      if (kind === "material") {
+        return <SavedNotes userId={userId} document={document} />;
+      }
       return kind === "paper" ? (
         <SavedPaper userId={userId} documentId={id} />
       ) : (
@@ -178,6 +190,30 @@ const Missing = () => (
 );
 
 type Saved = { userId: string; documentId: string };
+
+async function SavedNotes({
+  userId,
+  document,
+}: {
+  userId: string;
+  document: StoredDocument;
+}) {
+  const text = await getNotes(userId, document.id);
+  return (
+    <>
+      <p className="max-w-prose">
+        The tutor can use these notes. This is the text it reads: if something
+        is missing here, the tutor does not know it either.
+      </p>
+      {document.subject_id && <NewChatButton subjectId={document.subject_id} />}
+      <Card solid>
+        <p className="whitespace-pre-line">
+          {text.replaceAll(PAGE_BREAK, "\n")}
+        </p>
+      </Card>
+    </>
+  );
+}
 
 async function SavedPaper({ userId, documentId }: Saved) {
   const paper = await getSavedPaper(userId, documentId);

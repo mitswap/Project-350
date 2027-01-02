@@ -33,6 +33,9 @@ plus the current phase before working. One phase per session, using the Phase Lo
   document in saved steps), `draft.ts` (rules for reviewed results).
 - `src/lib/analysis`: stars. `match.ts` (AI job that gives questions a topic),
   `analyse.ts` (pure: ratings from saved rows, never stored), `actions.ts` (corrections).
+- `src/lib/tutor`: chat. `index-documents.ts` (splits documents for the search),
+  `answer.ts` (one question, from search to saved answer), `citations.ts` (which sources
+  count). Prompt: `src/lib/ai/tutor.ts`. Streams through `src/app/api/tutor/route.ts`.
 - `src/lib/supabase`: `server` acts as the user, `browser` runs in the page, `admin`
   skips RLS and is for server code that has already checked the user.
 - `supabase/migrations`: the only way to change the database. A new table needs

@@ -1,21 +1,31 @@
 "use client";
 
-import { House, UserRound } from "lucide-react";
+import { House, MessagesSquare, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import { HOME } from "@/lib/auth/paths";
 import { BottomNav } from "./ui/bottom-nav";
 import { Button } from "./ui/button";
 
 const LABEL = "Main menu";
+const TUTOR = "/student/tutor";
 
 type MenuProps = { home: string; pathname?: string };
 
 const itemsFor = ({ home, pathname }: MenuProps) =>
   [
     { href: home, label: "Home", Icon: House },
+    ...(home === HOME.student
+      ? [{ href: TUTOR, label: "Tutor", Icon: MessagesSquare }]
+      : []),
     { href: "/profile", label: "Profile", Icon: UserRound },
-  ].map((item) => ({ ...item, current: pathname === item.href }));
+  ].map((item) => ({
+    ...item,
+    current:
+      pathname === item.href ||
+      (item.href === TUTOR && !!pathname?.startsWith(`${TUTOR}/`)),
+  }));
 
 function TopMenu(props: MenuProps) {
   return (

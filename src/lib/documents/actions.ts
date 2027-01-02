@@ -26,6 +26,7 @@ import {
   MAX_TEXT,
   type FileType,
 } from "./files";
+import { prepareSearch } from "@/lib/tutor/index-documents";
 import { processDocument } from "./pipeline";
 import { listFiles } from "./queries";
 
@@ -40,7 +41,10 @@ const NEEDS_NOTICE = "Read and accept the notice about AI first.";
 
 const id = z.uuid();
 const target = z
-  .object({ subjectId: id.nullable(), kind: z.enum(["paper", "syllabus"]) })
+  .object({
+    subjectId: id.nullable(),
+    kind: z.enum(["paper", "syllabus", "material"]),
+  })
   // Only a syllabus can come before its subject.
   .refine(({ subjectId, kind }) => subjectId !== null || kind === "syllabus");
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -307,13 +311,19 @@ export async function addPastedText(
   const { to, text } = request.data;
   if (!(await hasAcceptedNotice(user))) return { error: NEEDS_NOTICE };
   const result = await insertDocument(user, to, {
-    file_name: to.kind === "paper" ? "Pasted paper" : "Pasted syllabus",
+    file_name: PASTED_NAMES[to.kind],
     source_text: text,
     sha256: createHash("sha256").update(text).digest("hex"),
   });
   if ("documentId" in result) startProcessing(user.userId, result.documentId);
   return result;
 }
+
+const PASTED_NAMES = {
+  paper: "Pasted paper",
+  syllabus: "Pasted syllabus",
+  material: "Pasted notes",
+};
 
 const emptyDraft = (
   kind: Database["public"]["Enums"]["document_kind"],
@@ -340,7 +350,9 @@ async function subjectName(
 export async function addByHand(input: AddTarget): Promise<AddResult> {
   const user = await student();
   const request = target.safeParse(input);
-  if (!request.success) return { error: FAILED };
+  if (!request.success || request.data.kind === "material") {
+    return { error: FAILED };
+  }
   const to = request.data;
   return insertDocument(user, to, {
     file_name: to.kind === "paper" ? "Typed paper" : "Typed syllabus",
@@ -380,7 +392,7 @@ export async function reviewByHand(documentId: string) {
     .select("kind, subject_id")
     .match(key)
     .maybeSingle();
-  if (!data) return;
+  if (!data || data.kind === "material") return;
   const { error } = await user.supabase
     .from("documents")
     .update({
@@ -459,7 +471,12 @@ export async function finishReview(
     return { message: FAILED };
   }
   // New papers and new syllabi both need matching, which goes on after the response.
-  after(() => matchSubject(adminClient(), userId, subjectId));
+  after(() =>
+    Promise.all([
+      matchSubject(adminClient(), userId, subjectId),
+      prepareSearch(adminClient(), userId, subjectId),
+    ]),
+  );
   redirect(`/student/subjects/${subjectId}?saved=${document.kind}`);
 }
 

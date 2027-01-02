@@ -9,7 +9,8 @@ export function SampleNotice() {
       <FlaskConical aria-hidden className="mt-0.5 size-5 shrink-0" />
       <span className="min-w-0">
         <strong>Sample mode.</strong> Real AI is switched off here. The
-        questions and topics you get are fixed examples, not from your file.
+        questions, topics and answers you get are fixed examples, not made for
+        your files.
       </span>
     </p>
   );

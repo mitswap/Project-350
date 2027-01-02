@@ -100,7 +100,18 @@ erDiagram
 - **Which syllabus counts:** the one with the highest version of its subject.
 - **AI cache:** each answer is kept for 30 days, for its user only. Deleting a document,
   a subject or the account clears it.
-- **Embeddings** have 768 dimensions. There is no vector index on purpose: a
+- **Searching the material:** saved documents are split into chunks of one page or less
+  (`src/lib/tutor/chunks.ts`), once (`indexed_at`, `save_chunks()`). Between the pages of
+  `extracted_text` stands a form feed, so that an answer can name the page. It is null for
+  pasted text and for files read before Phase 5. `search_chunks()` runs as the user, so row
+  level security decides what can be found, and the server's own key may not call it. It
+  combines text search (rare words count more) with embeddings, if there are any.
+- **Citations** in `chat_messages` name a chunk but do not copy its text, so a deleted
+  document is gone from old chats too. What the tutor wrote about it stays.
+- **Notes** (kind `material`) are only for the tutor and need no review.
+- **Embeddings** have 768 dimensions. They need a Google key; without one the column is null
+  and the search uses words only. Documents are not embedded later by themselves: after
+  adding a key, set `indexed_at` to null, and the next question does it. There is no vector index on purpose: a
   search covers one user's or class's chunks, where an exact scan is fast.
 
 ## Deleting

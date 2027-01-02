@@ -3,9 +3,9 @@ import { setTimeout as wait } from "node:timers/promises";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { AiError, ModelError } from "./errors";
-import { USER_DAILY } from "./limits";
 import type { Models } from "./models";
 import type { Task, TaskInput, TaskOutput } from "./tasks";
+import { asModelError, claimCall, isFinal } from "./usage";
 
 const CACHE_DAYS = 30;
 const CALL_TIMEOUT_MS = 100_000;
@@ -17,7 +17,7 @@ type Context = {
   /** With the secret key: users cannot write the usage log or the cache. */
   admin: SupabaseClient<Database>;
   userId: string;
-  models: Models;
+  models: Pick<Models, "text" | "pictures">;
   /** Time (as in Date.now()) at which the server may stop this request. */
   deadline: number;
 };
@@ -73,23 +73,15 @@ export async function runTask<T extends Task>(
       const timeLeft = deadline - Date.now();
       if (timeLeft < 5_000) throw new AiError("ai_busy");
 
-      const { data: claim, error } = await admin.rpc("claim_ai_call", {
-        p_user: userId,
-        p_feature: task.feature,
-        p_model: model.name,
-        p_user_limit: USER_DAILY[task.feature],
-        p_model_limit: model.dailyLimit,
-      });
-      if (error) throw new Error(`Claiming an AI call: ${error.message}`);
-      if (claim.refusal === "user_quota") throw new AiError("ai_user_quota");
-      if (claim.refusal) break;
+      const { refusal, log } = await claimCall(
+        admin,
+        userId,
+        task.feature,
+        model,
+      );
+      if (refusal === "user_quota") throw new AiError("ai_user_quota");
+      if (refusal) break;
 
-      const started = Date.now();
-      const log = (row: Database["public"]["Tables"]["ai_usage"]["Update"]) =>
-        admin
-          .from("ai_usage")
-          .update({ latency_ms: Date.now() - started, ...row })
-          .eq("id", String(claim.call_id));
       try {
         const answer = await model.call(
           task,
@@ -112,17 +104,7 @@ export async function runTask<T extends Task>(
         }
         return data;
       } catch (cause) {
-        const failed =
-          cause instanceof ModelError
-            ? cause
-            : new ModelError(
-                "retryable",
-                cause instanceof Error ? cause.name : "Unknown error",
-              );
-        // Never the content: only which model, and what kind of problem.
-        console.error(
-          `AI ${task.name} on ${model.name}: ${failed.failure} (${failed.message})`,
-        );
+        const failed = asModelError(cause, task.name, model.name);
         const unreadable =
           failed.failure === "invalid_output" || failed.failure === "bad_input";
         if (failed.failure === "rate_limit") backoff = RATE_LIMIT_BACKOFF_MS;
@@ -136,14 +118,7 @@ export async function runTask<T extends Task>(
         } else if (failed.failure !== "invalid_output") {
           await log({ status: "error" });
         }
-        // The same request would be refused again.
-        if (
-          ["daily_quota", "refused", "bad_input", "too_large"].includes(
-            failed.failure,
-          )
-        ) {
-          break;
-        }
+        if (isFinal(failed)) break;
       }
     }
   }

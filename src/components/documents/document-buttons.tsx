@@ -11,6 +11,7 @@ import {
   retryDocument,
   reviewByHand,
 } from "@/lib/documents/actions";
+import { deleteThread } from "@/lib/tutor/actions";
 
 const FAILED = "That did not work. Please try again.";
 
@@ -130,5 +131,16 @@ export const DeleteSubjectButton = ({ id }: { id: string }) => (
     confirm="Delete this subject with its syllabus, papers and files for good? This cannot be undone."
   >
     Delete subject
+  </ServerButton>
+);
+
+export const DeleteChatButton = ({ id }: { id: string }) => (
+  <ServerButton
+    action={() => deleteThread(id)}
+    pending="Deleting…"
+    variant="danger"
+    confirm="Delete this chat for good? This cannot be undone."
+  >
+    Delete chat
   </ServerButton>
 );

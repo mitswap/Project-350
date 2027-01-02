@@ -206,6 +206,7 @@ export type Database = {
           id: string;
           owner_id: string;
           role: Database["public"]["Enums"]["chat_role"];
+          stopped: boolean;
           thread_id: string;
         };
         ComputedFields: never;
@@ -216,6 +217,7 @@ export type Database = {
           id?: string;
           owner_id: string;
           role: Database["public"]["Enums"]["chat_role"];
+          stopped?: boolean;
           thread_id: string;
         };
         Update: {
@@ -225,6 +227,7 @@ export type Database = {
           id?: string;
           owner_id?: string;
           role?: Database["public"]["Enums"]["chat_role"];
+          stopped?: boolean;
           thread_id?: string;
         };
         Relationships: [
@@ -419,6 +422,7 @@ export type Database = {
           extracted_text: string | null;
           file_name: string;
           id: string;
+          indexed_at: string | null;
           kind: Database["public"]["Enums"]["document_kind"];
           mime_type: string | null;
           owner_id: string;
@@ -443,6 +447,7 @@ export type Database = {
           extracted_text?: string | null;
           file_name: string;
           id?: string;
+          indexed_at?: string | null;
           kind: Database["public"]["Enums"]["document_kind"];
           mime_type?: string | null;
           owner_id: string;
@@ -466,6 +471,7 @@ export type Database = {
           extracted_text?: string | null;
           file_name?: string;
           id?: string;
+          indexed_at?: string | null;
           kind?: Database["public"]["Enums"]["document_kind"];
           mime_type?: string | null;
           owner_id?: string;
@@ -1469,6 +1475,7 @@ export type Database = {
           extracted_text: string | null;
           file_name: string;
           id: string;
+          indexed_at: string | null;
           kind: Database["public"]["Enums"]["document_kind"];
           mime_type: string | null;
           owner_id: string;
@@ -1505,6 +1512,10 @@ export type Database = {
         Returns: undefined;
       };
       health_check: { Args: Record<PropertyKey, never>; Returns: boolean };
+      save_chunks: {
+        Args: { p_chunks: Json; p_document: string; p_owner: string };
+        Returns: undefined;
+      };
       save_matches: {
         Args: { p_matches: Json; p_owner: string; p_syllabus: string };
         Returns: number;
@@ -1516,6 +1527,25 @@ export type Database = {
       save_syllabus: {
         Args: { p_document: string; p_draft: Json };
         Returns: string;
+      };
+      search_chunks: {
+        Args: {
+          p_embedding?: string;
+          p_limit?: number;
+          p_subject: string;
+          p_terms: string[];
+        };
+        Returns: {
+          content: string;
+          document_id: string;
+          exam_name: string;
+          exam_year: number;
+          file_name: string;
+          id: string;
+          kind: Database["public"]["Enums"]["document_kind"];
+          owner_id: string;
+          page: number;
+        }[];
       };
       set_question_topic: {
         Args: { p_question: string; p_topic: string };
