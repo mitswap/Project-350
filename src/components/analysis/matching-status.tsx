@@ -50,7 +50,7 @@ type Props = {
 export function MatchingStatus(props: Props) {
   const waiting = `${plural(props.pending, "question")} not matched yet and not counted.${
     props.waitingPapers > 0
-      ? ` ${plural(props.waitingPapers, "paper")} of which nothing is matched yet will change the ratings later.`
+      ? " Papers without any matched question are left out of the ratings."
       : " The ratings can still change."
   }`;
   if (props.isRunning) return <Running {...props} />;

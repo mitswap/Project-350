@@ -1,5 +1,50 @@
 # Progress
 
+## Phase 4: Topic analysis and stars. WAITING FOR CI AND MERGE (2027-01-02)
+
+### Plan
+
+- **Files:** `src/lib/analysis` (matching job, ratings, corrections), the topics page and
+  the must-study list of a subject, components in `src/components/analysis`.
+- **Database:** what a question was compared with and what the student decided, a lease for
+  the matching job, and functions to save matches and corrections. Nothing is removed.
+- **Tests:** the 5.2 fixture from saved rows to stars, filters, batches, unusual AI
+  answers, corrections during a job, new and deleted syllabi, browser journeys.
+- **Risks:** real AI answers less tidily than the mock; the free limits of Groq.
+- **Owner:** nothing to set up.
+
+### Exit check
+
+| Done when                                   | Status  | Evidence                                                                                                                                                            |
+| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The full fixture in 5.2 passes              | PASS    | `topic-score.test.ts` and `analyse.test.ts`: "the required fixture"                                                                                                 |
+| Correcting a match updates the stars        | PASS    | `topics.spec.ts`: "questions are matched, rated, explained and corrected"; `matching.test.ts`                                                                       |
+| Every rating can be traced to its questions | PASS    | The same browser test opens "Why this rating?"; the fixture test compares the sources of every topic                                                                |
+| Empty and single-paper cases                | PASS    | `topics.spec.ts`: "empty subjects and a single paper"                                                                                                               |
+| Real AI gives usable matches                | PASS    | By hand, one request to Groq: 6 made-up questions in English and Bangla, all right, and an instruction hidden in a question was ignored. Not tried in the whole app |
+| CI is green, and the live site works        | PENDING | After the push and the merge                                                                                                                                        |
+
+`npm run verify` passes: 203 unit, 62 database and 86 browser tests.
+
+### Decisions
+
+- Stars are computed when shown, and never stored. `topic_stats` is unused. Dropping it
+  needs the owner's agreement.
+- A guess, or a question without a topic, counts only after the student chooses.
+- One topic for each question. Sub-questions are separate questions already.
+
+### Independent review (2027-01-02)
+
+Thirteen findings, none critical, one high. Eleven are fixed; see `ISSUES.md` 24 and 25
+for the main ones. Two stay: two files of one exam count twice if a scan was read
+differently, and `matched_syllabus_id` names no owner (the reason is in `DATABASE.md`).
+
+### Notes for later phases
+
+- Phases 5, 6 and 8: get a subject's stars with `loadSubject` and `analyse`.
+- Phase 7: `loadSubject` and `private.current_syllabus()` only know the student's own
+  syllabus. Extend both for the syllabus of a class.
+
 ## Phase 3: Upload and extraction. COMPLETE (2026-12-29)
 
 ### Plan

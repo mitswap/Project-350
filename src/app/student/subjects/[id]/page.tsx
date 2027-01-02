@@ -82,8 +82,8 @@ export default async function SubjectPage({
           <div className="min-w-0 flex-1 basis-56">
             <h2 className="text-2xl font-semibold">Topics and stars</h2>
             <p className="text-muted">
-              See which topics your {plural(papers.length, "paper")} ask about
-              most.
+              See which topics come up most in{" "}
+              {plural(papers.length, "past paper")}.
             </p>
           </div>
           <Button asChild>
