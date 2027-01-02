@@ -52,7 +52,10 @@ export default async function ChatPage({
           initialLeft={chat.left}
         />
       ) : (
-        <AiNotice />
+        <>
+          <h2 className="text-2xl font-semibold">Ask about your material</h2>
+          <AiNotice />
+        </>
       )}
       {title !== null && <DeleteChatButton id={id} />}
     </>
