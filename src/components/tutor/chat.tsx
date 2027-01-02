@@ -2,6 +2,7 @@
 
 import { Check, Copy, RotateCcw, Send, Square } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useEffectEvent,
@@ -17,7 +18,13 @@ import { TextAreaField } from "@/components/ui/field";
 import { StatePanel } from "@/components/ui/state-panel";
 import { USER_DAILY } from "@/lib/ai/limits";
 import type { TutorMode } from "@/lib/ai/tutor";
-import { asPlainText, sourceLabel, type Message } from "@/lib/tutor/citations";
+import {
+  asPlainText,
+  citedSources,
+  sourceLabel,
+  type Message,
+  type Source,
+} from "@/lib/tutor/citations";
 import {
   MAX_QUESTION,
   readEvents,
@@ -59,7 +66,7 @@ const PROBLEMS: Record<
     canRetry: true,
   },
   ai_user_quota: {
-    title: "You have used today's tutor answers",
+    title: "You have used today's tutor requests",
     help: "Your question is saved. Try again tomorrow.",
     canRetry: false,
   },
@@ -108,13 +115,14 @@ const PROBLEMS: Record<
 const newMessage = (
   role: Message["role"],
   content: string,
-  stopped = false,
+  rest: Partial<Message> = {},
 ): Message => ({
   id: crypto.randomUUID(),
   role,
   content,
-  stopped,
+  stopped: false,
   citations: [],
+  ...rest,
 });
 
 export function Chat({
@@ -140,9 +148,16 @@ export function Chat({
   const [streaming, setStreaming] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const running = useRef<AbortController>(null);
+  const router = useRouter();
+  /** Sources of the answer that is arriving. */
+  const [known, setKnown] = useState<number[]>([]);
   const end = useRef<HTMLDivElement>(null);
   const isBusy = streaming !== null;
   const last = messages.at(-1);
+  const lastQuestion = messages.findLast(({ role }) => role === "user");
+  const askAgain = () => {
+    if (lastQuestion) void ask(lastQuestion);
+  };
 
   // Leaving the page stops the answer.
   useEffect(() => () => running.current?.abort(), []);
@@ -159,24 +174,26 @@ export function Chat({
     if (streaming) follow();
   }, [streaming]);
 
-  async function ask(question: string | null) {
+  /** With a message: answers that question again, even if it was never saved. */
+  async function ask(asked: string | Message) {
     if (running.current) return;
+    const isNew = typeof asked === "string";
+    const question = isNew ? newMessage("user", asked) : asked;
     const stop = new AbortController();
     running.current = stop;
     setProblem(undefined);
     setAnnouncement("The tutor is answering.");
     setStreaming("");
     // A new answer replaces the last one, which comes back if there is none.
-    const replaced =
-      question === null && last?.role === "assistant" ? last : undefined;
+    const replaced = !isNew && last?.role === "assistant" ? last : undefined;
     if (replaced) {
       setMessages((all) => all.slice(0, -1));
     }
     const restore = () => {
       if (replaced) setMessages((all) => [...all, replaced]);
     };
-    if (question !== null) {
-      setMessages((all) => [...all, newMessage("user", question)]);
+    if (isNew) {
+      setMessages((all) => [...all, question]);
       setDraft("");
       requestAnimationFrame(() =>
         end.current?.scrollIntoView({ block: "end" }),
@@ -184,6 +201,7 @@ export function Chat({
     }
 
     let text = "";
+    let sources: Source[] = [];
     let isFinished = false;
     const fail = (code: TutorError | "offline") => {
       isFinished = true;
@@ -199,12 +217,18 @@ export function Chat({
           threadId,
           subjectId,
           mode,
-          question,
+          questionId: question.id,
+          question: question.content,
         } satisfies Question),
         signal: stop.signal,
       });
       if (!response.body) throw new Error("No body");
       await readEvents(response.body, (event) => {
+        if (event.type === "sources") {
+          sources = event.sources;
+          setKnown(sources.map(({ n }) => n));
+          return;
+        }
         if (event.type === "text") {
           text += event.text;
           setStreaming(text);
@@ -221,7 +245,13 @@ export function Chat({
       if (stop.signal.aborted) {
         // The server saves the same part.
         if (text.trim()) {
-          setMessages((all) => [...all, newMessage("assistant", text, true)]);
+          setMessages((all) => [
+            ...all,
+            newMessage("assistant", text, {
+              stopped: true,
+              citations: citedSources(text, sources),
+            }),
+          ]);
         } else {
           restore();
         }
@@ -233,6 +263,8 @@ export function Chat({
     } finally {
       running.current = null;
       setStreaming(null);
+      // The page then shows the title of a new chat, and the button to delete it.
+      if (messages.length === 0) router.refresh();
     }
   }
 
@@ -263,9 +295,7 @@ export function Chat({
               ) : (
                 <Answer
                   message={message}
-                  onRetry={
-                    message === last && !isBusy ? () => ask(null) : undefined
-                  }
+                  onRetry={message === last && !isBusy ? askAgain : undefined}
                 />
               )}
             </li>
@@ -276,7 +306,7 @@ export function Chat({
       {isBusy && (
         <Card solid aria-busy className="p-5">
           {streaming ? (
-            <AnswerText text={streaming} known={ALL_KNOWN} />
+            <AnswerText text={streaming} known={known} />
           ) : (
             <p className="skeleton text-muted">Looking in your material…</p>
           )}
@@ -289,7 +319,7 @@ export function Chat({
           title={PROBLEMS[problem].title}
           action={
             PROBLEMS[problem].canRetry && (
-              <Button onClick={() => ask(null)}>
+              <Button onClick={askAgain}>
                 <RotateCcw aria-hidden /> Try again
               </Button>
             )
@@ -303,7 +333,7 @@ export function Chat({
           kind="empty"
           title="This question has no answer yet"
           action={
-            <Button onClick={() => ask(null)}>
+            <Button onClick={askAgain}>
               <RotateCcw aria-hidden /> Answer it now
             </Button>
           }
@@ -355,7 +385,7 @@ export function Chat({
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">
-              Answers left today: {left} of {USER_DAILY.tutor}. AI makes
+              Requests left today: {left} of {USER_DAILY.tutor}. AI makes
               mistakes: check the sources.
             </p>
             {/* Two keys, so that a double click on Send does not press Stop. */}
@@ -379,9 +409,6 @@ export function Chat({
     </>
   );
 }
-
-/** While an answer arrives, nobody knows yet which ids are real. */
-const ALL_KNOWN = Array.from({ length: 20 }, (_, i) => i + 1);
 
 const Asked = ({ text }: { text: string }) => (
   <div className="glass max-w-[85%] self-end rounded-card px-5 py-3">

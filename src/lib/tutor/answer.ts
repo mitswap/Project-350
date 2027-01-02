@@ -5,7 +5,12 @@ import { sourcesShown, tutorPrompt } from "@/lib/ai/tutor";
 import { paperName } from "@/lib/analysis/analyse";
 import type { Database } from "@/lib/supabase/database.types";
 import { searchTerms, searchText } from "./chunks";
-import { citedNumbers, type Message } from "./citations";
+import {
+  citationsSchema,
+  citedSources,
+  type Message,
+  type Source,
+} from "./citations";
 import { indexDocuments } from "./index-documents";
 import type { Question, TutorError, TutorEvent } from "./protocol";
 
@@ -47,7 +52,6 @@ async function openThread(client: Client, userId: string, request: Question) {
   const found = await find();
   if (found.error) throw new Error(`Opening a chat: ${found.error.message}`);
   if (found.data) return found.data;
-  if (request.question === null) throw new TutorProblem("not_found");
   const created = await client
     .from("chat_threads")
     .insert({
@@ -69,40 +73,43 @@ async function openThread(client: Client, userId: string, request: Question) {
   return created.data;
 }
 
-/** The latest messages, oldest first, ending with the question to answer. */
+/** Saves the question, unless it is saved already, and returns what came before it. */
 async function openQuestion(
   client: Client,
   userId: string,
   threadId: string,
-  text: string | null,
+  { questionId, question: text }: Question,
 ) {
-  if (text !== null) {
-    must(
-      await client
-        .from("chat_messages")
-        .insert({
-          owner_id: userId,
-          thread_id: threadId,
-          role: "user",
-          content: text,
-        })
-        .select("id"),
-      "Saving a question",
-    );
+  const key = {
+    id: questionId,
+    owner_id: userId,
+    thread_id: threadId,
+    role: "user" as const,
+  };
+  const { error } = await client
+    .from("chat_messages")
+    .insert({ ...key, content: text });
+  const isSavedAlready = error?.code === "23505";
+  if (error && !isSavedAlready) {
+    throw new Error(`Saving a question: ${error.message}`);
   }
+  const { data: question } = await client
+    .from("chat_messages")
+    .select("content, created_at")
+    .match(key)
+    .maybeSingle();
+  if (!question) throw new TutorProblem("not_found");
   const latest = must(
     await client
       .from("chat_messages")
-      .select("id, role, content, created_at")
+      .select("role, content")
       .match({ thread_id: threadId, owner_id: userId })
+      .lt("created_at", question.created_at)
       .order("created_at", { ascending: false })
       .limit(HISTORY_MESSAGES),
     "Reading a chat",
   );
-  const at = latest.findIndex(({ role }) => role === "user");
-  const question = latest[at];
-  if (!question) throw new TutorProblem("not_found");
-  return { question, history: latest.slice(at + 1).reverse() };
+  return { question, history: latest.reverse() };
 }
 
 async function findSources(
@@ -154,7 +161,7 @@ export async function answerQuestion({
       client,
       userId,
       thread.id,
-      request.question,
+      request,
     );
     const ai = aiFor(admin, userId, Date.now() + TIME_LIMIT_MS);
     await indexDocuments(admin, userId, thread.subject_id, ai);
@@ -176,20 +183,10 @@ export async function answerQuestion({
       question: question.content,
     });
 
-    let answer = "";
-    for await (const text of ai.tutor(prompt, signal)) {
-      answer += text;
-      send({ type: "text", text });
-    }
-    answer = answer.toWellFormed().slice(0, MAX_ANSWER);
-    // Stopped before the first word: the question stays, and can be asked again.
-    if (!answer.trim()) return;
-
-    // Code decides what counts as a source, not the model.
-    const citations = citedNumbers(answer, sourcesShown(prompt)).map((n) => {
-      const source = found[n - 1]!;
-      return {
-        n,
+    const sources = found
+      .slice(0, sourcesShown(prompt))
+      .map((source, i): Source => ({
+        n: i + 1,
         chunk: source.id,
         document: source.owner_id === userId ? source.document_id : null,
         title:
@@ -200,8 +197,21 @@ export async function answerQuestion({
               })
             : source.file_name,
         page: source.page,
-      };
-    });
+        excerpt: source.content,
+      }));
+    send({ type: "sources", sources });
+
+    let answer = "";
+    for await (const text of ai.tutor(prompt, signal)) {
+      answer += text;
+      send({ type: "text", text });
+    }
+    answer = answer.toWellFormed().slice(0, MAX_ANSWER);
+    // Stopped before the first word: the question stays, and can be asked again.
+    if (!answer.trim()) return;
+
+    // Code decides what counts as a source, not the model.
+    const citations = citedSources(answer, sources);
     const saved = must(
       await client
         .from("chat_messages")
@@ -210,7 +220,8 @@ export async function answerQuestion({
           thread_id: thread.id,
           role: "assistant",
           content: answer,
-          citations,
+          // The schema leaves out the excerpt: it goes when the document goes.
+          citations: citationsSchema.parse(citations),
           stopped: signal.aborted,
           // Right after its question, even if the student has asked another since.
           created_at: new Date(
@@ -243,13 +254,7 @@ export async function answerQuestion({
       .update({ updated_at: new Date().toISOString() })
       .eq("id", thread.id);
 
-    const message: Message = {
-      ...saved,
-      citations: citations.map((one) => ({
-        ...one,
-        excerpt: found[one.n - 1]!.content,
-      })),
-    };
+    const message: Message = { ...saved, citations };
     send({ type: "done", message, left: await callsLeft() });
   } catch (cause) {
     const isKnown = cause instanceof AiError || cause instanceof TutorProblem;

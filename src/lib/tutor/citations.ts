@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-/** [S1], [S1, S3], and the brackets that some models prefer: 【S1】, (S1). */
-const MARKER = /\s?[[【(](S\d+(?:\s*[,;]\s*S\d+)*)[\]】)]/g;
+/** [S1], [S1, S3], and the brackets that some models prefer: 【S1】. */
+const MARKER = /\s?[[【](S\d+(?:\s*[,;]\s*S\d+)*)[\]】]/g;
 
 const idsIn = (list: string) =>
   [...list.matchAll(/\d+/g)].map(([digits]) => Number(digits));
@@ -19,33 +19,45 @@ export const citationsSchema = z.array(
 );
 export type Citation = z.infer<typeof citationsSchema>[number];
 
+/** `excerpt` is null once the document is deleted. */
+export type Source = Citation & { excerpt: string | null };
+
 export type Message = {
   id: string;
   role: "user" | "assistant";
   content: string;
   stopped: boolean;
-  /** `excerpt` is null once the document is deleted. */
-  citations: (Citation & { excerpt: string | null })[];
+  citations: Source[];
 };
 
-/** Code is never searched for markers or math. */
+/** Code is never searched for math, and neither is searched for markers. */
 const CODE = /(```[^]*?(?:```|$)|~~~[^]*?(?:~~~|$)|`[^`\n]*`)/;
-const outsideCode = (text: string, change: (part: string) => string) =>
+const CODE_OR_MATH = new RegExp(
+  String.raw`(${CODE.source.slice(1, -1)}|\$\$[^]*?\$\$|\$[^$\n]+\$|\\\([^]*?\\\)|\\\[[^]*?\\\])`,
+);
+const outside = (
+  parts: RegExp,
+  text: string,
+  change: (part: string) => string,
+) =>
   text
-    .split(CODE)
+    .split(parts)
     .map((part, i) => (i % 2 === 0 ? change(part) : part))
     .join("");
 
-/** The sources that an answer names, if they exist. Invented ids are left out. */
-export function citedNumbers(answer: string, sourceCount: number) {
+/** The sources that an answer names. Invented ids are left out. */
+export function citedSources<T extends { n: number }>(
+  answer: string,
+  sources: readonly T[],
+) {
   const cited = new Set<number>();
-  outsideCode(answer, (part) => {
+  outside(CODE_OR_MATH, answer, (part) => {
     for (const [, list = ""] of part.matchAll(MARKER)) {
-      for (const n of idsIn(list)) if (n >= 1 && n <= sourceCount) cited.add(n);
+      for (const n of idsIn(list)) cited.add(n);
     }
     return part;
   });
-  return [...cited].sort((a, b) => a - b);
+  return sources.filter(({ n }) => cited.has(n));
 }
 
 export type Part = { text: string } | { cite: number };
@@ -70,7 +82,7 @@ export function splitMarkers(text: string, known: readonly number[]): Part[] {
  * Display math must stand on lines of its own.
  */
 export const withMath = (answer: string) =>
-  outsideCode(answer, (part) =>
+  outside(CODE, answer, (part) =>
     part
       .replace(/\\\[([^]*?)\\\]/g, (_, math: string) => `$$${math.trim()}$$`)
       .replace(/\\\((.*?)\\\)/g, (_, math: string) => `$${math.trim()}$`)
@@ -90,7 +102,7 @@ export const sourceLabel = ({
 /** For the clipboard: numbers that can be looked up in the list below the text. */
 export function asPlainText({ content, citations }: Message) {
   const known = citations.map(({ n }) => n);
-  const body = outsideCode(content, (part) =>
+  const body = outside(CODE_OR_MATH, content, (part) =>
     splitMarkers(part, known)
       .map((one) => ("text" in one ? one.text : ` [${one.cite}]`))
       .join(""),

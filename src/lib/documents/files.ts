@@ -9,6 +9,12 @@ export const MAX_TEXT = 60_000;
 /** Between the pages of an extracted text (form feed), for citing the right page. */
 export const PAGE_BREAK = "\f";
 
+/** Empty pages stay, so that the pages after them keep their number. */
+export const joinPages = (pages: string[]) =>
+  pages
+    .map((page) => page.replaceAll(PAGE_BREAK, "\n").trim())
+    .join(`\n${PAGE_BREAK}`);
+
 export const FILE_TYPES = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",

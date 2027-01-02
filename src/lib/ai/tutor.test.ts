@@ -84,3 +84,20 @@ it("keeps the newest messages, without the ids of their old sources", () => {
     "Old fact.",
   ]);
 });
+
+it("a long answer does not push out the question before it", () => {
+  const { messages } = tutorPrompt({
+    ...request,
+    history: [
+      { role: "user", content: "ভরবেগ কী?" },
+      { role: "assistant", content: `${"ভরবেগের সূত্র। ".repeat(300)}শেষ কথা।` },
+    ],
+  });
+  expect(messages.map(({ role }) => role)).toEqual([
+    "user",
+    "assistant",
+    "user",
+  ]);
+  expect(messages[0]?.content).toBe("ভরবেগ কী?");
+  expect(messages[1]?.content).toMatch(/^… [^]*শেষ কথা।$/);
+});

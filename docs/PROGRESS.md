@@ -33,6 +33,12 @@
 - Code checks that a cited source exists. It cannot check that the source supports the
   sentence, so each citation opens the original text.
 
+### Independent review (2027-01-03)
+
+Eleven findings, none critical, two high (`ISSUES.md` 28 and 29). Nine are fixed in code. A
+failed try uses one of the 25 requests, so the page now says "requests" and not "answers".
+Embedding old documents after a Google key is added is a step by hand (`DATABASE.md`).
+
 ### Notes for later phases
 
 - Phase 7: class documents are found only in a chat about "All subjects", because a class

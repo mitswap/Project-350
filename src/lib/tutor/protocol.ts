@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TUTOR_MODES } from "@/lib/ai/tutor";
 import type { AiErrorCode } from "@/lib/ai/errors";
-import type { Message } from "./citations";
+import type { Message, Source } from "./citations";
 
 /** What the browser and /api/tutor send each other. */
 
@@ -13,12 +13,15 @@ export const questionSchema = z.object({
   /** Only used for a new chat. Null: all subjects. */
   subjectId: z.uuid().nullable(),
   mode: z.enum(TUTOR_MODES),
-  /** Null: answer the last question again. */
+  /**
+   * Also chosen by the browser. Sending a question again with its id answers it again,
+   * whether or not it was saved the first time.
+   */
+  questionId: z.uuid(),
   question: z
     .string()
     .transform((text) => text.replaceAll("\0", "").toWellFormed().trim())
-    .pipe(z.string().min(1).max(MAX_QUESTION))
-    .nullable(),
+    .pipe(z.string().min(1).max(MAX_QUESTION)),
 });
 export type Question = z.infer<typeof questionSchema>;
 
@@ -27,6 +30,8 @@ export type TutorError =
 
 /** One JSON object for each line of the response. */
 export type TutorEvent =
+  /** What the answer may cite. Always first. */
+  | { type: "sources"; sources: Source[] }
   | { type: "text"; text: string }
   | { type: "done"; message: Message; left: number }
   | { type: "error"; code: TutorError; left?: number };

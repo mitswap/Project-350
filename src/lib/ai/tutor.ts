@@ -18,6 +18,8 @@ export type TutorPrompt = { instructions: string; messages: TutorTurn[] };
 export const MAX_ANSWER_TOKENS = 1_500;
 const SOURCE_TOKENS = 1_900;
 const HISTORY_TOKENS = 900;
+/** For one message, so that a long answer leaves room for the question before it. */
+const TURN_TOKENS = { user: 200, assistant: 450 };
 const MIN_USEFUL_TOKENS = 40;
 
 /** A rough guess: Bangla needs about three times as many tokens as English. */
@@ -26,11 +28,14 @@ export function estimateTokens(text: string) {
   return Math.ceil((text.length - others) / 4 + others / 1.3);
 }
 
-function cutTo(text: string, tokens: number) {
+/** Keeps the start, or the end, of a text that is too long. */
+function cutTo(text: string, tokens: number, keep: "start" | "end" = "start") {
   const needed = estimateTokens(text);
-  return needed <= tokens
-    ? text
-    : `${text.slice(0, Math.floor((text.length * tokens) / needed)).toWellFormed()} …`;
+  if (needed <= tokens) return text;
+  const length = Math.floor((text.length * tokens) / needed);
+  return keep === "start"
+    ? `${text.slice(0, length).toWellFormed()} …`
+    : `… ${text.slice(-length).toWellFormed()}`;
 }
 
 const MODES: Record<TutorMode, string> = {
@@ -95,7 +100,12 @@ export function tutorPrompt({
   left = HISTORY_TOKENS;
   for (const { role, content } of history.toReversed()) {
     if (left < MIN_USEFUL_TOKENS) break;
-    const shown = cutTo(withoutTags(content), left);
+    // The end of an answer matters most: the quiz question, or where it stopped.
+    const shown = cutTo(
+      withoutTags(content),
+      Math.min(left, TURN_TOKENS[role]),
+      role === "assistant" ? "end" : "start",
+    );
     left -= estimateTokens(shown);
     turns.unshift({ role, content: shown });
   }

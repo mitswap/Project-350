@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { joinPages } from "@/lib/documents/files";
 import { searchTerms, searchText, toChunks } from "./chunks";
 
 it("keeps pages apart, also empty ones", () => {
@@ -6,6 +7,11 @@ it("keeps pages apart, also empty ones", () => {
     { page: 2, content: "Second page." },
     { page: 3, content: "Third page." },
   ]);
+});
+
+it("an empty last page and a page break in the text move no page", () => {
+  const text = joinPages(["First.", "Second\f page.", "  "]);
+  expect(toChunks(text, 3).map(({ page }) => page)).toEqual([1, 2]);
 });
 
 it("never guesses a page", () => {
@@ -35,6 +41,7 @@ it("cuts long text after sentences and loses nothing", () => {
 it("searches for the beginnings of the words that matter", () => {
   expect(searchTerms("What is merge sorting?")).toEqual(["merg", "sort"]);
   expect(searchTerms("নিউটনের সূত্র ব্যাখ্যা কর")).toEqual(["নিউট", "সূত্"]);
+  expect(searchTerms("𝐅𝐨𝐫𝐜𝐞")[0]?.isWellFormed()).toBe(true);
   expect(searchTerms("Explain it, please: ' | & !")).toEqual([]);
 });
 

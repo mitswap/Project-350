@@ -63,7 +63,11 @@ export function searchTerms(question: string) {
       .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
   const terms = words
     .filter((word) => !STOP_WORDS.has(word))
-    .map((word) => word.slice(0, Math.max(4, word.length - 3)));
+    // By whole characters: half of a styled letter such as "𝐅" is not valid text.
+    .map((word) => [...word])
+    .map((letters) =>
+      letters.slice(0, Math.max(4, letters.length - 3)).join(""),
+    );
   return [...new Set(terms)].slice(0, MAX_TERMS);
 }
 

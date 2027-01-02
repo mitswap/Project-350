@@ -112,7 +112,7 @@ test("notes are added, and the tutor cites them", async ({ page, context }) => {
     text(page, /Your material says: A stack is last in/),
   ).toBeVisible();
   await expect(
-    text(page, `Answers left today: ${USER_DAILY.tutor - 1} of`),
+    text(page, `Requests left today: ${USER_DAILY.tutor - 1} of`),
   ).toBeVisible();
   await page
     .getByRole("region", { name: "Sources" })
@@ -209,6 +209,27 @@ test("an answer can be stopped", async ({ page }) => {
   expect(words!.length).toBeLessThan(500);
 });
 
+test("a question that was sent offline is not lost", async ({
+  page,
+  context,
+}) => {
+  await start(page, newChat);
+  await ask(page, "What is a stack?");
+  // A new chat gets its title and its button without a reload.
+  await expect(heading(page, "What is a stack?")).toBeVisible();
+  await expect(button(page, "Delete chat")).toBeVisible();
+  await context.setOffline(true);
+  await ask(page, "Is push fast?");
+  await expect(text(page, "The connection was lost")).toBeVisible();
+  await context.setOffline(false);
+  await button(page, "Try again").click();
+  await expect(messages(page)).toHaveCount(4);
+  await page.reload();
+  await expect(messages(page)).toHaveCount(4);
+  await expect(messages(page).nth(0)).toContainText("What is a stack?");
+  await expect(messages(page).nth(2)).toContainText("Is push fast?");
+});
+
 test("a busy AI and a used-up day are explained", async ({ page }) => {
   const { user } = await start(page, newChat);
   await ask(page, "[mock:busy]");
@@ -229,9 +250,11 @@ test("a busy AI and a used-up day are explained", async ({ page }) => {
   );
   expect(error).toBeNull();
   await ask(page, "One more?");
-  await expect(text(page, "You have used today's tutor answers")).toBeVisible();
   await expect(
-    text(page, `Answers left today: 0 of ${USER_DAILY.tutor}`),
+    text(page, "You have used today's tutor requests"),
+  ).toBeVisible();
+  await expect(
+    text(page, `Requests left today: 0 of ${USER_DAILY.tutor}`),
   ).toBeVisible();
   await inspect(page, "tutor-quota");
 });

@@ -79,7 +79,8 @@ const ask = async (
       threadId: randomUUID(),
       subjectId: null,
       mode: "explain",
-      question: null,
+      questionId: randomUUID(),
+      question: "Hello?",
       ...request,
     },
     signal,
@@ -331,17 +332,22 @@ it.concurrent(
   "a stopped answer is kept, and a new one replaces it",
   async () => {
     const threadId = randomUUID();
+    const questionId = randomUUID();
     const stop = new AbortController();
     await ask(
       owner,
-      { threadId, question: "[mock:slow]" },
+      { threadId, questionId, question: "[mock:slow]" },
       { signal: stop.signal, onText: () => stop.abort() },
     );
     expect(await messagesOf(owner, threadId)).toMatchObject([
       { role: "user" },
       { role: "assistant", stopped: true, content: "word " },
     ]);
-    const { message } = await ask(owner, { threadId, question: null });
+    const { message } = await ask(owner, {
+      threadId,
+      questionId,
+      question: "[mock:slow]",
+    });
     expect(message?.stopped).toBe(false);
     expect(await messagesOf(owner, threadId)).toMatchObject([
       { role: "user" },
@@ -392,6 +398,7 @@ it.concurrent("changes the model only before the first word", async () => {
       userId: stranger.id,
       models: { chat },
       signal,
+      deadline: Date.now() + 60_000,
     })) {
       text += part;
     }
@@ -402,4 +409,24 @@ it.concurrent("changes the model only before the first word", async () => {
   const unused = model(["Other"], false);
   await expect(read(model(["Half"], true), unused)).rejects.toThrow("ai_busy");
   expect(unused.stream).not.toHaveBeenCalled();
+});
+
+it.concurrent("answers exactly the question that was sent", async () => {
+  const threadId = randomUUID();
+  const [first, lost] = [randomUUID(), randomUUID()];
+  await ask(owner, { threadId, questionId: first, question: "One?" });
+  // The second was never saved, for example offline. "Try again" sends it again.
+  await ask(owner, { threadId, questionId: lost, question: "Two?" });
+  // Another tab asks for a new answer to the first.
+  await ask(owner, { threadId, questionId: first, question: "One?" });
+  const saved = await messagesOf(owner, threadId);
+  expect(saved.map(({ role, content }) => [role, content])).toEqual([
+    ["user", "One?"],
+    ["assistant", expect.stringContaining("General knowledge")],
+    ["user", "Two?"],
+    ["assistant", expect.stringContaining("General knowledge")],
+  ]);
+  // The id of somebody else's question opens nothing.
+  const { error } = await ask(stranger, { questionId: first });
+  expect(error).toBe("not_found");
 });

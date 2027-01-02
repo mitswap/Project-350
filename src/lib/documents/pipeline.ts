@@ -2,11 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { AiError, aiFor } from "@/lib/ai";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { paperFromAi, syllabusFromAi } from "./draft";
-import { indexDocuments } from "@/lib/tutor/index-documents";
+import { prepareSearch } from "@/lib/tutor/index-documents";
 import { DocumentError, type ProblemCode } from "./errors";
 import {
   checkFile,
   detectFileType,
+  joinPages,
   MAX_SCANNED_PAGES,
   MAX_TEXT,
   PAGE_BREAK,
@@ -67,7 +68,8 @@ export async function processDocument(
     if (document.kind === "material") {
       // Notes have no parts to review.
       if (await save({ status: "ready", processing_started_at: null })) {
-        await indexDocuments(admin, ownerId, document.subject_id, ai);
+        // Never throws: the notes are fine, and the next question tries again.
+        await prepareSearch(admin, ownerId, document.subject_id);
       }
       return;
     }
@@ -121,11 +123,10 @@ async function extract(admin: Admin, document: DocumentRow, ai: Ai) {
     for (const picture of await toPictures(bytes, type, pageCount)) {
       pages.push((await ai.readPicture(picture)).text);
     }
-    text = pages.join(`\n${PAGE_BREAK}`);
+    text = joinPages(pages);
   }
-  // Not trimmed at the start: an empty first page is still a page.
-  const clean = text.replaceAll("\0", "").toWellFormed().trimEnd();
-  if (!clean) throw new DocumentError("nothing_found");
+  const clean = text.replaceAll("\0", "").toWellFormed();
+  if (!clean.trim()) throw new DocumentError("nothing_found");
   if (clean.length > MAX_TEXT) throw new DocumentError("too_long");
   return {
     extracted_text: clean,

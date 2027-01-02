@@ -110,7 +110,8 @@ erDiagram
   document is gone from old chats too. What the tutor wrote about it stays.
 - **Notes** (kind `material`) are only for the tutor and need no review.
 - **Embeddings** have 768 dimensions. They need a Google key; without one the column is null
-  and the search uses words only. There is no vector index on purpose: a
+  and the search uses words only. Documents are not embedded later by themselves: after
+  adding a key, set `indexed_at` to null, and the next question does it. There is no vector index on purpose: a
   search covers one user's or class's chunks, where an exact scan is fast.
 
 ## Deleting

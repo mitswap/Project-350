@@ -2,6 +2,24 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 29. The tutor forgot the chat after a long answer (Phase 5, fixed)
+
+- **Symptom:** found in review. After a usual Bangla answer, "Give another example" was sent
+  without the conversation before it.
+- **Cause:** one answer filled the whole budget, its question no longer fitted, and an answer
+  without a question is left out.
+- **Fix:** a limit for each message, and the end of an answer is kept, not its start.
+- **Test:** `tutor.test.ts`: "a long answer does not push out the question before it".
+
+## 28. "Try again" could answer another question (Phase 5, fixed)
+
+- **Symptom:** found in review. After a question that was sent offline, "Try again" answered
+  the one before it, and replaced its good answer.
+- **Cause:** the server took the last question it had saved.
+- **Fix:** the browser gives each question an id, and sends both again.
+- **Test:** `tests/db/tutor.test.ts`: "answers exactly the question that was sent";
+  `tutor.spec.ts`: "a question that was sent offline is not lost".
+
 ## 27. "Hint only" gave the whole answer (Phase 5, fixed)
 
 - **Symptom:** in a check by hand with real AI, the hint for "What does the first law of

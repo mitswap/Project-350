@@ -6,7 +6,9 @@ import type { Models } from "./models";
 import type { TutorPrompt } from "./tutor";
 import { asModelError, claimCall, isFinal } from "./usage";
 
-const CALL_TIMEOUT_MS = 90_000;
+/** A model that says nothing for this long is not going to answer. */
+const SILENCE_MS = 20_000;
+const MIN_TIME_MS = 5_000;
 const BACKOFF_MS = 2_000;
 
 const CUT_OFF =
@@ -18,6 +20,8 @@ type Context = {
   models: Pick<Models, "chat">;
   /** Aborted when the student stops the answer. Then this ends without an error. */
   signal: AbortSignal;
+  /** Time (as in Date.now()) at which the server may stop this request. */
+  deadline: number;
 };
 
 /**
@@ -26,7 +30,7 @@ type Context = {
  */
 export async function* streamTutor(
   prompt: TutorPrompt,
-  { admin, userId, models, signal }: Context,
+  { admin, userId, models, signal, deadline }: Context,
 ): AsyncGenerator<string> {
   let problem: AiError["code"] = "ai_app_quota";
   for (const model of models.chat) {
@@ -34,17 +38,28 @@ export async function* streamTutor(
     for (let attempt = 1; attempt <= attempts; attempt++) {
       if (attempt > 1) await wait(BACKOFF_MS);
       if (signal.aborted) return;
+      const timeLeft = deadline - Date.now();
+      if (timeLeft < MIN_TIME_MS) throw new AiError("ai_busy");
       const { refusal, log } = await claimCall(admin, userId, "tutor", model);
       if (refusal === "user_quota") throw new AiError("ai_user_quota");
       if (refusal) break;
 
       let hasText = false;
+      const silence = new AbortController();
+      const giveUp = () => silence.abort(new Error("Silence"));
+      let timer = setTimeout(giveUp, SILENCE_MS);
       try {
         let tokens = {};
         for await (const part of model.stream(
           prompt,
-          AbortSignal.any([signal, AbortSignal.timeout(CALL_TIMEOUT_MS)]),
+          AbortSignal.any([
+            signal,
+            silence.signal,
+            AbortSignal.timeout(timeLeft),
+          ]),
         )) {
+          clearTimeout(timer);
+          timer = setTimeout(giveUp, SILENCE_MS);
           if (part.type === "text") {
             // Postgres cannot store this character.
             const text = part.text.replaceAll("\0", "");
@@ -83,6 +98,8 @@ export async function* streamTutor(
         if (hasText) throw new AiError(problem);
         // Waiting for the next minute is too long in a chat: try the next model.
         if (isFinal(failed) || failed.failure === "rate_limit") break;
+      } finally {
+        clearTimeout(timer);
       }
     }
   }
