@@ -16,13 +16,17 @@ export function AppShell({
   const home = role ? HOME[role] : "/home";
   return (
     <>
-      <SiteHeader home={home}>
-        <AppTopNav home={home} />
-      </SiteHeader>
+      <div className="contents print:hidden">
+        <SiteHeader home={home}>
+          <AppTopNav home={home} />
+        </SiteHeader>
+      </div>
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 gutter pt-8 pb-28 md:pb-12">
         {children}
       </main>
-      <AppBottomNav home={home} />
+      <div className="contents print:hidden">
+        <AppBottomNav home={home} />
+      </div>
     </>
   );
 }

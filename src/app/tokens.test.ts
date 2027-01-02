@@ -77,6 +77,15 @@ describe.each(Object.entries(themes))("%s theme contrast", (_name, t) => {
     },
   );
 
+  it.each(["heat-1", "heat-2", "heat-3"])(
+    "numbers are readable on %s",
+    (name) => {
+      expect(contrast(over(t.text!), over(t[name]!))).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    },
+  );
+
   it("button text is readable", () => {
     expect(
       contrast(over(t["on-primary"]!), over(t.primary!)),

@@ -2,6 +2,38 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 25. Papers that waited for matching lowered every rating (Phase 4, fixed)
+
+- **Symptom:** found in review. Adding three papers, with the daily AI used up, turned 5
+  stars into 3.
+- **Cause:** the new papers counted in the total before anybody had looked at them.
+- **Fix:** a paper counts once one of its questions was compared.
+- **Test:** `analyse.test.ts`: "a paper that waits for matching does not lower any rating".
+
+## 24. An unusable AI answer was remembered (Phase 4, fixed)
+
+- **Symptom:** found in review. "Try again" would have given the same error for 30 days,
+  and one such batch stopped all later ones.
+- **Cause:** the cache checked the form of an answer, not whether its ids were known.
+- **Fix:** `runTask` also takes a check of the content. A bad batch is skipped in that run.
+- **Test:** `ai.test.ts`: "does not remember an answer that its caller cannot use";
+  `matching.test.ts`: "keeps finished batches when AI fails, and says why".
+
+## 23. Real AI decorated the ids of questions (Phase 4, fixed)
+
+- **Symptom:** in a check by hand, Groq answered "Q1: Convert the infix..." instead of
+  "Q1". Every match would have been refused in production.
+- **Cause:** mock answers are tidier than real ones.
+- **Fix:** the instruction asks for the id only, and the code also reads a decorated id.
+- **Test:** `match.test.ts`: "reads an id with its text, as real models return it".
+
+## 22. The PDF drawing test timed out during verify (Phase 4, fixed)
+
+- **Symptom:** `pictures.test.ts` needed more than 5 seconds, but 2 when run alone.
+- **Cause:** drawing is heavy work, and verify runs lint and typecheck at the same time.
+- **Fix:** a longer time limit for this test. No assertion changed.
+- **Test:** `npm run verify`.
+
 ## 21. Upload tests failed only in CI (Phase 3, fixed)
 
 - **Symptom:** 4 of 74 browser tests failed on GitHub: the chosen files did nothing.

@@ -6,7 +6,9 @@ export type AiErrorCode =
   /** The app has used today's share of every suitable model. */
   | "ai_app_quota"
   /** The models answered, but never in a usable form. */
-  | "ai_invalid";
+  | "ai_invalid"
+  /** More than the models accept at once. */
+  | "ai_too_large";
 
 export class AiError extends Error {
   constructor(readonly code: AiErrorCode) {
@@ -24,6 +26,7 @@ export type Failure =
   | "refused"
   /** The model cannot read what it was sent. */
   | "bad_input"
+  | "too_large"
   | "daily_quota"
   | "invalid_output";
 

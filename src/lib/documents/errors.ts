@@ -76,6 +76,11 @@ export const PROBLEMS = {
     help: "Try again, or use a clearer copy.",
     canRetry: true,
   },
+  ai_too_large: {
+    title: "This is too long for the free AI",
+    help: "Upload it in smaller parts, for example one exam at a time.",
+    canRetry: false,
+  },
   crashed: {
     title: "Reading this file kept stopping",
     help: "It may be unusually complex. Try again, or upload a simpler copy, such as a photo.",

@@ -42,6 +42,9 @@ export function toModelError(error: unknown): ModelError {
     ) {
       return new ModelError("daily_quota", "The daily limit is used up");
     }
+    if (error.statusCode === 413) {
+      return new ModelError("too_large", "Status 413");
+    }
     const failure =
       error.statusCode === 429
         ? "rate_limit"

@@ -3,7 +3,13 @@ import { parseEnv } from "@/lib/env";
 import type { Database } from "@/lib/supabase/database.types";
 import { modelsFor } from "./models";
 import { runTask } from "./run";
-import { STRUCTURE_PAPER, STRUCTURE_SYLLABUS, TRANSCRIBE } from "./tasks";
+import {
+  MATCH_TOPICS,
+  STRUCTURE_PAPER,
+  STRUCTURE_SYLLABUS,
+  TRANSCRIBE,
+  type TaskOutput,
+} from "./tasks";
 
 export { AiError } from "./errors";
 
@@ -41,5 +47,9 @@ export function aiFor(
     readSyllabus: (text: string) =>
       runTask(STRUCTURE_SYLLABUS, { text }, context),
     readPaper: (text: string) => runTask(STRUCTURE_PAPER, { text }, context),
+    matchTopics: (
+      text: string,
+      isUsable: (output: TaskOutput<typeof MATCH_TOPICS>) => boolean,
+    ) => runTask(MATCH_TOPICS, { text }, context, isUsable),
   };
 }

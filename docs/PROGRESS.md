@@ -1,6 +1,51 @@
 # Progress
 
-## Phase 3: Upload and extraction. BUILT, waiting for CI and the merge (2026-12-29)
+## Phase 4: Topic analysis and stars. WAITING FOR CI AND MERGE (2027-01-02)
+
+### Plan
+
+- **Files:** `src/lib/analysis` (matching job, ratings, corrections), the topics page and
+  the must-study list of a subject, components in `src/components/analysis`.
+- **Database:** what a question was compared with and what the student decided, a lease for
+  the matching job, and functions to save matches and corrections. Nothing is removed.
+- **Tests:** the 5.2 fixture from saved rows to stars, filters, batches, unusual AI
+  answers, corrections during a job, new and deleted syllabi, browser journeys.
+- **Risks:** real AI answers less tidily than the mock; the free limits of Groq.
+- **Owner:** nothing to set up.
+
+### Exit check
+
+| Done when                                   | Status  | Evidence                                                                                                                                                            |
+| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The full fixture in 5.2 passes              | PASS    | `topic-score.test.ts` and `analyse.test.ts`: "the required fixture"                                                                                                 |
+| Correcting a match updates the stars        | PASS    | `topics.spec.ts`: "questions are matched, rated, explained and corrected"; `matching.test.ts`                                                                       |
+| Every rating can be traced to its questions | PASS    | The same browser test opens "Why this rating?"; the fixture test compares the sources of every topic                                                                |
+| Empty and single-paper cases                | PASS    | `topics.spec.ts`: "empty subjects and a single paper"                                                                                                               |
+| Real AI gives usable matches                | PASS    | By hand, one request to Groq: 6 made-up questions in English and Bangla, all right, and an instruction hidden in a question was ignored. Not tried in the whole app |
+| CI is green, and the live site works        | PENDING | After the push and the merge                                                                                                                                        |
+
+`npm run verify` passes: 203 unit, 62 database and 86 browser tests.
+
+### Decisions
+
+- Stars are computed when shown, and never stored. `topic_stats` is unused. Dropping it
+  needs the owner's agreement.
+- A guess, or a question without a topic, counts only after the student chooses.
+- One topic for each question. Sub-questions are separate questions already.
+
+### Independent review (2027-01-02)
+
+Thirteen findings, none critical, one high. Eleven are fixed; see `ISSUES.md` 24 and 25
+for the main ones. Two stay: two files of one exam count twice if a scan was read
+differently, and `matched_syllabus_id` names no owner (the reason is in `DATABASE.md`).
+
+### Notes for later phases
+
+- Phases 5, 6 and 8: get a subject's stars with `loadSubject` and `analyse`.
+- Phase 7: `loadSubject` and `private.current_syllabus()` only know the student's own
+  syllabus. Extend both for the syllabus of a class.
+
+## Phase 3: Upload and extraction. COMPLETE (2026-12-29)
 
 ### Plan
 
@@ -25,14 +70,14 @@
 Tests use mock AI, which returns fixed answers. They prove the route of each file, not
 how well real AI reads it.
 
-| Done when                                   | Status             | Evidence                                                                                                                                       |
-| ------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Text PDF, scan and Bangla sample to `ready` | PASS (mock)        | `documents.spec.ts`: "a first upload" and "closing the browser does not lose a scan or a Bangla paper"                                         |
-| The same with real AI                       | PASS (to `review`) | Run by hand with Groq alone: text PDF, scanned PDF, photo and Bangla PDF each gave a correct list of questions. Bangla had a few wrong letters |
-| Bad files give clear errors                 | PASS               | "bad files are explained": wrong type, oversized, empty, password, damaged                                                                     |
-| Closing the browser does not lose the job   | PASS               | "closing the browser ...", and "a job whose server was stopped continues when the page opens"                                                  |
-| Malformed AI output is handled safely       | PASS               | `ai.test.ts`: "reports answers in the wrong form"; "AI trouble is explained, and the student can go on by hand"                                |
-| CI is green, and the live site works        | NOT VERIFIED       | After the pull request and its merge                                                                                                           |
+| Done when                                   | Status             | Evidence                                                                                                                                                                                                                           |
+| ------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text PDF, scan and Bangla sample to `ready` | PASS (mock)        | `documents.spec.ts`: "a first upload" and "closing the browser does not lose a scan or a Bangla paper"                                                                                                                             |
+| The same with real AI                       | PASS (to `review`) | Run by hand with Groq alone: text PDF, scanned PDF, photo and Bangla PDF each gave a correct list of questions. Bangla had a few wrong letters                                                                                     |
+| Bad files give clear errors                 | PASS               | "bad files are explained": wrong type, oversized, empty, password, damaged                                                                                                                                                         |
+| Closing the browser does not lose the job   | PASS               | "closing the browser ...", and "a job whose server was stopped continues when the page opens"                                                                                                                                      |
+| Malformed AI output is handled safely       | PASS               | `ai.test.ts`: "reports answers in the wrong form"; "AI trouble is explained, and the student can go on by hand"                                                                                                                    |
+| CI is green, and the live site works        | PASS               | Pull request 4 and `main` (34da4b4), including the production migration. Live site, 390 px, real AI: a text PDF, a photo and a Bangla PDF were uploaded, read and saved, then the account was deleted. Bangla had one wrong letter |
 
 `npm run verify` passes: 161 unit, 53 database and 74 browser tests.
 
@@ -56,6 +101,10 @@ at once and pass 50 MB (Phase 9, rate limits).
 - Phase 4: the syllabus in use is the highest version of its subject.
 - Phase 5: `documents.extracted_text` holds the text for the chat, also for scans.
 - Phase 7: `src/lib/documents` can serve teachers; its actions allow only students now.
+
+### Next
+
+Phase 4, on a new branch.
 
 ## Phase 2: Database, login and roles. COMPLETE (2026-12-29)
 

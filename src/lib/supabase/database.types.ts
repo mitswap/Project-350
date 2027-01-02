@@ -725,10 +725,13 @@ export type Database = {
       extracted_questions: {
         Row: {
           body: string;
+          chosen_topic: string | null;
           created_at: string;
           id: string;
           marks: number | null;
+          matched_syllabus_id: string | null;
           number: string | null;
+          outside_syllabus: boolean;
           owner_id: string;
           paper_id: string;
           position: number;
@@ -738,10 +741,13 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           body: string;
+          chosen_topic?: string | null;
           created_at?: string;
           id?: string;
           marks?: number | null;
+          matched_syllabus_id?: string | null;
           number?: string | null;
+          outside_syllabus?: boolean;
           owner_id: string;
           paper_id: string;
           position?: number;
@@ -750,10 +756,13 @@ export type Database = {
         };
         Update: {
           body?: string;
+          chosen_topic?: string | null;
           created_at?: string;
           id?: string;
           marks?: number | null;
+          matched_syllabus_id?: string | null;
           number?: string | null;
+          outside_syllabus?: boolean;
           owner_id?: string;
           paper_id?: string;
           position?: number;
@@ -761,6 +770,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "extracted_questions_matched_syllabus_id_fkey";
+            columns: ["matched_syllabus_id"];
+            isOneToOne: false;
+            referencedRelation: "syllabi";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "extracted_questions_owner_id_fkey";
             columns: ["owner_id"];
@@ -1184,6 +1200,9 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          matching_error: string | null;
+          matching_started_at: string | null;
+          matching_token: string | null;
           name: string;
           owner_id: string;
           updated_at: string;
@@ -1192,6 +1211,9 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
+          matching_error?: string | null;
+          matching_started_at?: string | null;
+          matching_token?: string | null;
           name: string;
           owner_id: string;
           updated_at?: string;
@@ -1199,6 +1221,9 @@ export type Database = {
         Update: {
           created_at?: string;
           id?: string;
+          matching_error?: string | null;
+          matching_started_at?: string | null;
+          matching_token?: string | null;
           name?: string;
           owner_id?: string;
           updated_at?: string;
@@ -1465,6 +1490,10 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_matching: {
+        Args: { p_owner: string; p_subject: string };
+        Returns: string;
+      };
       complete_onboarding: {
         Args: {
           p_is_adult: boolean;
@@ -1476,6 +1505,10 @@ export type Database = {
         Returns: undefined;
       };
       health_check: { Args: Record<PropertyKey, never>; Returns: boolean };
+      save_matches: {
+        Args: { p_matches: Json; p_owner: string; p_syllabus: string };
+        Returns: number;
+      };
       save_paper: {
         Args: { p_document: string; p_draft: Json };
         Returns: undefined;
@@ -1483,6 +1516,10 @@ export type Database = {
       save_syllabus: {
         Args: { p_document: string; p_draft: Json };
         Returns: string;
+      };
+      set_question_topic: {
+        Args: { p_question: string; p_topic: string };
+        Returns: undefined;
       };
     };
     Enums: {

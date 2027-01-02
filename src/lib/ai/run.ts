@@ -38,10 +38,14 @@ export async function runTask<T extends Task>(
   task: T,
   input: TaskInput,
   { admin, userId, models, deadline }: Context,
+  /** For what a schema cannot check. An answer that fails is never cached. */
+  isUsable: (output: TaskOutput<T>) => boolean = () => true,
 ): Promise<TaskOutput<T>> {
   const parse = (data: unknown) => {
     const result = task.schema.safeParse(data);
-    return result.success ? (result.data as TaskOutput<T>) : null;
+    if (!result.success) return null;
+    const output = result.data as TaskOutput<T>;
+    return isUsable(output) ? output : null;
   };
   const candidates = input.file ? models.pictures : models.text;
   let problem: AiError["code"] = "ai_app_quota";
@@ -99,7 +103,7 @@ export async function runTask<T extends Task>(
         };
         if (!data) {
           await log({ status: "error", ...tokens });
-          throw new ModelError("invalid_output", "Does not match the schema");
+          throw new ModelError("invalid_output", "Not in the expected form");
         }
         await log({ status: "success", ...tokens });
         // Trying again after an empty answer must ask again.
@@ -126,11 +130,18 @@ export async function runTask<T extends Task>(
         if (failed.failure === "daily_quota") {
           await log({ status: "quota_exceeded" });
           problem = "ai_app_quota";
+        } else if (failed.failure === "too_large") {
+          await log({ status: "error" });
+          problem = "ai_too_large";
         } else if (failed.failure !== "invalid_output") {
           await log({ status: "error" });
         }
         // The same request would be refused again.
-        if (["daily_quota", "refused", "bad_input"].includes(failed.failure)) {
+        if (
+          ["daily_quota", "refused", "bad_input", "too_large"].includes(
+            failed.failure,
+          )
+        ) {
           break;
         }
       }

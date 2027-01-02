@@ -1,3 +1,4 @@
+import { Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,6 +8,7 @@ import { DeleteSubjectButton } from "@/components/documents/document-buttons";
 import { DocumentList } from "@/components/documents/document-list";
 import { SampleNotice } from "@/components/documents/sample-notice";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Message } from "@/components/ui/message";
 import { StatePanel } from "@/components/ui/state-panel";
@@ -75,6 +77,22 @@ export default async function SubjectPage({
         <Message kind="success">{SAVED[saved]}</Message>
       )}
       <SampleNotice />
+      {syllabi.length > 0 && papers.length > 0 && (
+        <Card solid className="flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1 basis-56">
+            <h2 className="text-2xl font-semibold">Topics and stars</h2>
+            <p className="text-muted">
+              See which topics come up most in{" "}
+              {plural(papers.length, "past paper")}.
+            </p>
+          </div>
+          <Button asChild>
+            <Link href={`/student/subjects/${id}/topics`}>
+              <Star aria-hidden /> See my topics
+            </Link>
+          </Button>
+        </Card>
+      )}
 
       <section aria-labelledby="syllabus" className="flex flex-col gap-4">
         <h2 id="syllabus" className="text-2xl font-semibold">

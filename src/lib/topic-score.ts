@@ -107,7 +107,8 @@ export function scoreTopics(
       score,
       stars: starsForScore(score),
       paperCount,
-      totalMarks: topic.marks,
+      // 1.1 + 2.2 is not quite 3.3 for a computer.
+      totalMarks: Math.round(topic.marks * 100) / 100,
     };
   });
 

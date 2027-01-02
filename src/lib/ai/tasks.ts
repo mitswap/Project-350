@@ -93,6 +93,34 @@ say. If it has no questions, return none. Never invent or answer a question.`,
   hasContent: ({ questions }) => questions.length > 0,
 });
 
+/** The text comes from matchRequest() in src/lib/analysis/match.ts. */
+export const MATCH_TOPICS = task({
+  name: "match",
+  feature: "matching",
+  version: 2,
+  instructions: `${DATA_RULE}
+The message lists the topics of a syllabus, each with an id such as T4, and then exam
+questions, each with an id such as Q2. For every question, give the one topic that a
+student must know best to answer it.
+- question: only the id of the question, such as Q2, without its text.
+- topic: an id from the list, copied exactly, or null if no topic of the list fits.
+  Never force a match and never make up an id.
+- confidence: high if the question is clearly about the topic, medium if it mostly is,
+  low if you are guessing.
+Topics and questions can be in different languages: compare their meaning. Return every
+question exactly once. Do not answer the questions.`,
+  schema: z.object({
+    matches: z.array(
+      z.object({
+        question: z.string(),
+        topic: z.string().nullable(),
+        confidence: z.enum(["high", "medium", "low"]),
+      }),
+    ),
+  }),
+  hasContent: ({ matches }) => matches.length > 0,
+});
+
 export type Task = ReturnType<typeof task>;
 export type TaskOutput<T extends Task> = z.infer<T["schema"]>;
 export type TaskInput = {

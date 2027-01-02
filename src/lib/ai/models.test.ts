@@ -2,7 +2,12 @@ import { APICallError, NoObjectGeneratedError } from "ai";
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "@/lib/env";
 import { modelsFor, toModelError } from "./models";
-import { STRUCTURE_PAPER, STRUCTURE_SYLLABUS, TRANSCRIBE } from "./tasks";
+import {
+  MATCH_TOPICS,
+  STRUCTURE_PAPER,
+  STRUCTURE_SYLLABUS,
+  TRANSCRIBE,
+} from "./tasks";
 
 const apiError = (statusCode: number, responseBody = "") =>
   new APICallError({
@@ -36,6 +41,7 @@ describe("toModelError", () => {
     ["a broken server", 503, "", "retryable"],
     ["a bad request", 400, "", "bad_input"],
     ["a wrong key", 403, "", "refused"],
+    ["a request that is too long", 413, "", "too_large"],
   ])("knows %s", (_name, status, body, failure) => {
     expect(toModelError(apiError(status, body)).failure).toBe(failure);
   });
@@ -67,16 +73,22 @@ it("mock answers have the form that real answers must have", async () => {
       AI_MODE: "mock",
     }),
   );
-  for (const task of [TRANSCRIBE, STRUCTURE_PAPER, STRUCTURE_SYLLABUS]) {
-    for (const text of ["English", "বাংলা", "[mock:nothing]"]) {
-      const { data } = await models[0]!.call(
-        task,
-        { text },
-        AbortSignal.timeout(5000),
-      );
-      expect(task.schema.safeParse(data).success, `${task.name} ${text}`).toBe(
-        true,
-      );
-    }
-  }
+  const texts = [
+    "English",
+    "বাংলা",
+    "[mock:nothing]",
+    "T1: Stacks\nQ1: Define a stack.\nQ2: Other",
+  ];
+  const tasks = [TRANSCRIBE, STRUCTURE_PAPER, STRUCTURE_SYLLABUS, MATCH_TOPICS];
+  // At the same time, because each answer takes a moment.
+  await Promise.all(
+    tasks.flatMap((task) =>
+      texts.map(async (text) => {
+        const signal = AbortSignal.timeout(5000);
+        const { data } = await models[0]!.call(task, { text }, signal);
+        const { success } = task.schema.safeParse(data);
+        expect(success, `${task.name} ${text}`).toBe(true);
+      }),
+    ),
+  );
 });

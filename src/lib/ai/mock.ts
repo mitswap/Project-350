@@ -83,6 +83,33 @@ const BANGLA_SYLLABUS = {
   ],
 };
 
+const wordsOf = (text: string) =>
+  (text.toLowerCase().match(/[\p{L}\p{M}]{4,}/gu) ?? []).map((word) =>
+    word.slice(0, 4),
+  );
+
+/** Picks the topic that shares the most words. "[mock:unsure]" makes it a guess. */
+function matchByWords(text: string) {
+  const linesWith = (letter: string) =>
+    [...text.matchAll(new RegExp(`^(${letter}\\d+): (.*)$`, "gm"))].map(
+      ([, id = "", body = ""]) => ({ id, body, words: wordsOf(body) }),
+    );
+  const topics = linesWith("T");
+  return linesWith("Q").map(({ id, body, words }) => {
+    const [best] = topics
+      .map((topic) => ({
+        id: topic.id,
+        shared: topic.words.filter((word) => words.includes(word)).length,
+      }))
+      .sort((a, b) => b.shared - a.shared);
+    return {
+      question: id,
+      topic: best?.shared ? best.id : null,
+      confidence: body.includes("[mock:unsure]") ? "low" : "high",
+    };
+  });
+}
+
 /**
  * Fixed answers for tests and AI_MODE=mock. These words in the text make it fail
  * like a real model: [mock:busy], [mock:malformed] and [mock:nothing].
@@ -99,6 +126,9 @@ export async function mockCall(
     inputTokens: Math.ceil(text.length / 4),
     outputTokens: 100,
   });
+  if (text.includes("[mock:too-large]")) {
+    throw new ModelError("too_large", "Mock");
+  }
   if (text.includes("[mock:busy]")) throw new ModelError("retryable", "Mock");
   if (text.includes("[mock:malformed]")) {
     return answer({ questions: "<script>alert(1)</script>", chapters: 7 });
@@ -118,6 +148,8 @@ export async function mockCall(
         return answer({ examName: null, year: null, questions: [] });
       }
       return answer(bangla ? BANGLA_PAPER : PAPER);
+    case "match":
+      return answer({ matches: nothing ? [] : matchByWords(text) });
     default:
       throw new Error(`No mock answer for ${task.name}`);
   }
