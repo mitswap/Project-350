@@ -126,6 +126,9 @@ export async function mockCall(
     inputTokens: Math.ceil(text.length / 4),
     outputTokens: 100,
   });
+  if (text.includes("[mock:too-large]")) {
+    throw new ModelError("too_large", "Mock");
+  }
   if (text.includes("[mock:busy]")) throw new ModelError("retryable", "Mock");
   if (text.includes("[mock:malformed]")) {
     return answer({ questions: "<script>alert(1)</script>", chapters: 7 });

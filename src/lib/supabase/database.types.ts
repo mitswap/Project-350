@@ -725,6 +725,7 @@ export type Database = {
       extracted_questions: {
         Row: {
           body: string;
+          chosen_topic: string | null;
           created_at: string;
           id: string;
           marks: number | null;
@@ -740,6 +741,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           body: string;
+          chosen_topic?: string | null;
           created_at?: string;
           id?: string;
           marks?: number | null;
@@ -754,6 +756,7 @@ export type Database = {
         };
         Update: {
           body?: string;
+          chosen_topic?: string | null;
           created_at?: string;
           id?: string;
           marks?: number | null;

@@ -9,6 +9,7 @@ import { Message } from "@/components/ui/message";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { StatePanel } from "@/components/ui/state-panel";
 import { resumeMatching, retryMatching } from "@/lib/analysis/actions";
+import { USER_DAILY } from "@/lib/ai/limits";
 import { plural } from "@/lib/utils";
 
 const POLL_MS = 2_500;
@@ -22,6 +23,10 @@ const PROBLEMS: Record<string, { title: string; help: string }> = {
   ai_app_quota: {
     title: "EasyPrep has used today's free AI",
     help: "Try again tomorrow",
+  },
+  ai_too_large: {
+    title: "This syllabus is too long for the free AI",
+    help: "Use a shorter syllabus",
   },
   ai_invalid: {
     title: "AI gave no usable answer",
@@ -37,11 +42,17 @@ type Props = {
   isRunning: boolean;
   problem: string | null;
   hasAcceptedNotice: boolean;
+  waitingPapers: number;
+  callsLeft: number;
 };
 
 /** Why some questions are not rated yet. Rendered only while there are some. */
 export function MatchingStatus(props: Props) {
-  const waiting = `${plural(props.pending, "question")} not matched yet, so the ratings below leave them out.`;
+  const waiting = `${plural(props.pending, "question")} not matched yet and not counted.${
+    props.waitingPapers > 0
+      ? ` ${plural(props.waitingPapers, "paper")} of which nothing is matched yet will change the ratings later.`
+      : " The ratings can still change."
+  }`;
   if (props.isRunning) return <Running {...props} />;
   if (props.problem) {
     const { title, help } = PROBLEMS[props.problem] ?? UNKNOWN;
@@ -49,11 +60,16 @@ export function MatchingStatus(props: Props) {
       <StatePanel
         kind="error"
         title={title}
-        action={<Retry subjectId={props.subjectId} />}
+        action={
+          props.problem !== "ai_too_large" && (
+            <Retry subjectId={props.subjectId} />
+          )
+        }
       >
         <p>
           {waiting} {help}, or choose their topics yourself below.
         </p>
+        <CallsLeft {...props} />
       </StatePanel>
     );
   }
@@ -72,7 +88,15 @@ export function MatchingStatus(props: Props) {
   return <Running {...props} />;
 }
 
-function Running({ subjectId, pending, total, isRunning }: Props) {
+const CallsLeft = ({ callsLeft }: Props) => (
+  <p className="text-sm">
+    AI matching left today: {callsLeft} of {USER_DAILY.matching} requests, each
+    for up to 25 questions.
+  </p>
+);
+
+function Running(props: Props) {
+  const { subjectId, pending, total, isRunning } = props;
   const router = useRouter();
   useEffect(() => {
     // Safe to repeat: only one worker can claim a subject.
@@ -100,6 +124,7 @@ function Running({ subjectId, pending, total, isRunning }: Props) {
         The stars below change while this runs. You can close this page: the
         work goes on.
       </p>
+      <CallsLeft {...props} />
     </Card>
   );
 }

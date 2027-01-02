@@ -153,12 +153,17 @@ describe.concurrent("matching", () => {
     );
     expect(old.error?.code).toBe("P0002");
 
-    // Deleting the new version brings back the old one, and its matching.
+    // Deleting the new version brings back the old one. AI starts again, but the
+    // student's decision was not in the deleted version.
     await client.from("syllabi").delete().eq("id", second.data.syllabusId!);
     expect(await see(subject)).toMatchObject({
       pending: 2,
       data: { syllabusId: first.data.syllabusId },
     });
+    await match(subject);
+    expect((await see(subject)).topic("Graphs").sources).toMatchObject([
+      { confirmed: true },
+    ]);
   });
 
   it("parallel jobs work once, and a stopped job can be taken over", async () => {
@@ -186,13 +191,34 @@ describe.concurrent("matching", () => {
   it("keeps finished batches when AI fails, and says why", async () => {
     const subject = await addSyllabus(null, "Stacks");
     const good = Array.from({ length: 25 }, (_, i) => `Stack question ${i}`);
-    await addPaper(subject, 2023, ...good, "[mock:malformed]");
+    // The first batch is the broken one: it must not block the second.
+    await addPaper(subject, 2023, "[mock:malformed]", ...good, ...good);
     await match(subject);
     expect(await see(subject)).toMatchObject({
-      pending: 1,
+      pending: 25,
       data: { isRunning: false, problem: "ai_invalid" },
     });
   });
+});
+
+it("no topic stays no topic in a new syllabus, unless the student agrees", async () => {
+  const subject = await addSyllabus(null, "Graphs");
+  await addPaper(subject, 2023, "Define a stack.", "Who wrote this?");
+  await match(subject);
+  for (const { id } of (await see(subject)).toCheck) await correct(id, null);
+  await addSyllabus(subject, "Stacks");
+  await match(subject);
+  const result = await see(subject);
+  expect(result.outside.map(({ body }) => body)).toEqual(["Who wrote this?"]);
+  expect(result.toCheck.map(({ body }) => body)).toEqual(["Define a stack."]);
+  expect(result.topic("Stacks").stars).toBe(0);
+});
+
+it("a syllabus that is too long for AI is explained", async () => {
+  const subject = await addSyllabus(null, "Stacks");
+  await addPaper(subject, 2023, "[mock:too-large]");
+  await match(subject);
+  expect((await see(subject)).data.problem).toBe("ai_too_large");
 });
 
 it("sends nothing to AI before the notice is accepted", async () => {

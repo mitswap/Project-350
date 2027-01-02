@@ -17,6 +17,8 @@ const BATCH_CHARACTERS = 7_000;
 /** The start of a long question is enough to find its topic. */
 const QUESTION_CHARACTERS = 600;
 const CONFIDENCE = { high: 0.95, medium: 0.7, low: 0.3 };
+/** Enough time for one more request with its retry. */
+const TIME_FOR_A_BATCH_MS = 60_000;
 
 export type Match = {
   question: string;
@@ -42,52 +44,63 @@ export function nextBatch(questions: readonly Question[]) {
 }
 
 /** AI sees short ids, which cost less and mean nothing outside this request. */
-export const matchRequest = (
+export function matchRequest(
   topics: readonly Topic[],
   questions: readonly Question[],
-) =>
-  [
-    "TOPICS",
-    ...topics.map(
-      ({ chapter, title }, i) =>
-        `T${i + 1}: ${oneLine(chapter)} > ${oneLine(title)}`,
-    ),
-    "",
-    "QUESTIONS",
-    ...questions.map((question, i) => `Q${i + 1}: ${shortened(question)}`),
-  ].join("\n");
+) {
+  const lines = ["TOPICS"];
+  topics.forEach(({ chapterId, chapter, title }, i) => {
+    // Once for each chapter, not for each topic: requests have a size limit.
+    if (topics[i - 1]?.chapterId !== chapterId) {
+      lines.push(`Chapter: ${oneLine(chapter)}`);
+    }
+    lines.push(`T${i + 1}: ${oneLine(title)}`);
+  });
+  lines.push("", "QUESTIONS");
+  questions.forEach((question, i) =>
+    lines.push(`Q${i + 1}: ${shortened(question)}`),
+  );
+  return lines.join("\n");
+}
 
 /** Some models answer "Q1: Define a stack." where only "Q1" was asked for. */
 const idIn = (text: string | null | undefined) =>
   /^\s*([QT]\d+)\b/.exec(text ?? "")?.[1] ?? "";
 
+type Answer = {
+  question: string;
+  topic: string | null;
+  confidence: keyof typeof CONFIDENCE;
+}[];
+
 /**
- * Keeps only ids that were in the request. Anything else, and every question that AI
- * left out, has no topic, and so goes to the student. Null if nothing is usable.
+ * Keeps only ids that were in the request: an invented topic becomes "no topic".
+ * Questions that AI left out are missing here too.
  */
 export function matchesFromAi(
-  answer: {
-    question: string;
-    topic: string | null;
-    confidence: keyof typeof CONFIDENCE;
-  }[],
+  answer: Answer,
   topics: readonly Topic[],
   questions: readonly Question[],
-): Match[] | null {
+): Match[] {
   const topicOf = new Map(topics.map(({ id }, i) => [`T${i + 1}`, id]));
-  const answerOf = new Map<string, (typeof answer)[number]>();
+  const answerOf = new Map<string, Answer[number]>();
   for (const one of answer) {
     const id = idIn(one.question);
     if (!answerOf.has(id)) answerOf.set(id, one);
   }
-  if (!questions.some((_, i) => answerOf.has(`Q${i + 1}`))) return null;
-  return questions.map(({ id }, i) => {
+  return questions.flatMap(({ id, outside }, i) => {
     const found = answerOf.get(`Q${i + 1}`);
-    const topic = topicOf.get(idIn(found?.topic)) ?? null;
+    if (!found) return [];
+    const topic = topicOf.get(idIn(found.topic)) ?? null;
     return {
       question: id,
       topic,
-      confidence: topic && found ? CONFIDENCE[found.confidence] : 0,
+      // The student once said that nothing fits, so this needs their word.
+      confidence: !topic
+        ? 0
+        : outside
+          ? CONFIDENCE.low
+          : CONFIDENCE[found.confidence],
       confirmed: false,
     };
   });
@@ -106,8 +119,8 @@ export function carriedMatches(
     // Two topics with one title: nobody can say which one was meant.
     byTitle.set(key, byTitle.has(key) ? null : topic);
   }
-  return questions.flatMap(({ id, match }) => {
-    const topic = match?.confirmed && byTitle.get(sameTitle(match.title));
+  return questions.flatMap(({ id, chosenTitle }) => {
+    const topic = chosenTitle && byTitle.get(sameTitle(chosenTitle));
     return topic
       ? [{ question: id, topic: topic.id, confidence: 1, confirmed: true }]
       : [];
@@ -133,22 +146,57 @@ export async function matchSubject(
   if (!token) return;
 
   let problem: AiErrorCode | "unknown" | null = null;
+  /** Questions in a batch that AI could not answer. The others still get a turn. */
+  const skipped = new Set<string>();
+  /** Questions that AI left out of an answer once. */
+  const missed = new Set<string>();
   try {
     const ai = aiFor(admin, ownerId, deadline);
     for (let round = 0; round < MAX_ROUNDS; round++) {
       // Again in every round: papers and syllabi can change in the meantime.
       const data = await loadSubject(admin, ownerId, subjectId);
       if (!data?.syllabusId) break;
-      const pending = pendingQuestions(data);
+      const pending = pendingQuestions(data).filter(
+        ({ id }) => !skipped.has(id),
+      );
       if (pending.length === 0) break;
 
-      let matches: Match[] | null = carriedMatches(data.topics, pending);
+      let matches = carriedMatches(data.topics, pending);
       if (matches.length === 0) {
         if (!data.hasAcceptedNotice) break;
+        // No problem: the open page, or the next visit, starts a new job.
+        if (round > 0 && deadline - Date.now() < TIME_FOR_A_BATCH_MS) break;
         const batch = nextBatch(pending);
-        const answer = await ai.matchTopics(matchRequest(data.topics, batch));
-        matches = matchesFromAi(answer.matches, data.topics, batch);
-        if (!matches) throw new AiError("ai_invalid");
+        const read = (answer: Answer) =>
+          matchesFromAi(answer, data.topics, batch);
+        try {
+          const answer = await ai.matchTopics(
+            matchRequest(data.topics, batch),
+            (output) => read(output.matches).length > 0,
+          );
+          matches = read(answer.matches);
+        } catch (cause) {
+          if (!(cause instanceof AiError) || cause.code !== "ai_invalid") {
+            throw cause;
+          }
+          problem = cause.code;
+          for (const { id } of batch) skipped.add(id);
+          continue;
+        }
+        const answered = new Set(matches.map(({ question }) => question));
+        for (const { id } of batch) {
+          if (answered.has(id)) continue;
+          // Left out twice: the student decides.
+          if (missed.has(id)) {
+            matches.push({
+              question: id,
+              topic: null,
+              confidence: 0,
+              confirmed: false,
+            });
+          }
+          missed.add(id);
+        }
       }
       const { error: saveError } = await admin.rpc("save_matches", {
         p_owner: ownerId,

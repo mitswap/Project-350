@@ -8,6 +8,7 @@ import {
   STRUCTURE_PAPER,
   STRUCTURE_SYLLABUS,
   TRANSCRIBE,
+  type TaskOutput,
 } from "./tasks";
 
 export { AiError } from "./errors";
@@ -46,6 +47,9 @@ export function aiFor(
     readSyllabus: (text: string) =>
       runTask(STRUCTURE_SYLLABUS, { text }, context),
     readPaper: (text: string) => runTask(STRUCTURE_PAPER, { text }, context),
-    matchTopics: (text: string) => runTask(MATCH_TOPICS, { text }, context),
+    matchTopics: (
+      text: string,
+      isUsable: (output: TaskOutput<typeof MATCH_TOPICS>) => boolean,
+    ) => runTask(MATCH_TOPICS, { text }, context, isUsable),
   };
 }

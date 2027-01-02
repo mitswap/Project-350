@@ -83,6 +83,26 @@ it("does not remember an empty answer, so a retry asks again", async () => {
   expect(await run(main, fallback)).toEqual(GOOD);
 });
 
+it("does not remember an answer that its caller cannot use", async () => {
+  const bad = { ...GOOD, examName: "bad" };
+  const [main, fallback] = [fake(bad), fake(bad, GOOD)];
+  const ask = () =>
+    runTask(
+      STRUCTURE_PAPER,
+      { text: "usable?" },
+      {
+        admin: users.admin,
+        // Each user has a daily limit, and the tests below need theirs.
+        userId: other.id,
+        models: { text: [main, fallback], pictures: [] },
+        deadline: Date.now() + 60_000,
+      },
+      ({ examName }) => examName !== "bad",
+    );
+  await expect(ask()).rejects.toThrow("ai_invalid");
+  expect(await ask()).toEqual(GOOD);
+});
+
 it.concurrent("retries once, then uses the backup model", async () => {
   const flaky = fake("retryable", GOOD);
   const unused = fake(GOOD);

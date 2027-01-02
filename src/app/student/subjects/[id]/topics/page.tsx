@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { analyse } from "@/lib/analysis/analyse";
 import { loadSubject } from "@/lib/analysis/load";
+import { USER_DAILY } from "@/lib/ai/limits";
 import { requireRole } from "@/lib/auth/viewer";
 import { serverClient } from "@/lib/supabase/server";
+import { LOW_CONFIDENCE_BELOW } from "@/lib/topic-score";
 import { plural } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Topics and stars" };
@@ -25,10 +27,16 @@ export default async function TopicsPage({
   const viewer = await requireRole("student");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const data = await loadSubject(await serverClient(), viewer.id, id);
+  const supabase = await serverClient();
+  const [data, calls] = await Promise.all([
+    loadSubject(supabase, viewer.id, id),
+    supabase.rpc("ai_calls_today", { p_feature: "matching" }),
+  ]);
   if (!data) notFound();
+  if (calls.error) throw new Error(calls.error.message);
   const analysis = analyse(data);
-  const { paperCount, repeated, pending, questionCount } = analysis;
+  const { waitingPapers, repeated, pending, questionCount } = analysis;
+  const paperCount = analysis.paperCount + waitingPapers;
   const isReady = data.syllabusId !== null && paperCount > 0;
 
   return (
@@ -43,7 +51,7 @@ export default async function TopicsPage({
             <div className="flex flex-wrap gap-2">
               <Badge>{plural(paperCount, "past paper")}</Badge>
               <Badge>{plural(questionCount, "question")}</Badge>
-              {analysis.lowConfidence && (
+              {paperCount < LOW_CONFIDENCE_BELOW && (
                 <Badge tone="accent">Low confidence: fewer than 3 papers</Badge>
               )}
             </div>
@@ -87,6 +95,8 @@ export default async function TopicsPage({
               isRunning={data.isRunning}
               problem={data.problem}
               hasAcceptedNotice={data.hasAcceptedNotice}
+              waitingPapers={waitingPapers}
+              callsLeft={Math.max(0, USER_DAILY.matching - calls.data)}
             />
           )}
           {repeated.length > 0 && (

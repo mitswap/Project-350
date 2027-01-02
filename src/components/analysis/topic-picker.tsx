@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { Message } from "@/components/ui/message";
@@ -22,7 +22,9 @@ export function TopicPicker({
   isGuess?: boolean;
   onSaved: (message: string) => void;
 }) {
+  const root = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [wasOpen, setWasOpen] = useState(false);
   const [choice, setChoice] = useState(question.topicId ?? "");
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
@@ -31,12 +33,15 @@ export function TopicPicker({
 
   const save = (picked: string) =>
     startTransition(async () => {
+      // The question may leave this list, so the keyboard goes back to its heading.
+      const list = root.current?.closest("details")?.querySelector("summary");
       try {
         const topicId = picked === OUTSIDE ? null : picked;
         const result = await setQuestionTopic(question.id, topicId);
         setError(result.error);
         if (result.error) return;
         setIsOpen(false);
+        list?.focus({ preventScroll: true });
         onSaved(
           topicId
             ? `Saved under ${titleOf(topicId)}. The stars are up to date.`
@@ -50,7 +55,7 @@ export function TopicPicker({
   const chapters = [...new Set(syllabus.map(({ chapterId }) => chapterId))];
   const name = `question ${question.number ?? ""} of ${question.paper}`;
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div ref={root} className="flex flex-col items-start gap-3">
       {!isOpen ? (
         <div className="flex flex-wrap gap-2">
           {isGuess && question.topicId && (
@@ -65,6 +70,7 @@ export function TopicPicker({
           <Button
             variant="glass"
             disabled={isPending}
+            autoFocus={wasOpen}
             onClick={() => setIsOpen(true)}
             aria-label={`${question.topicId ? "Change" : "Choose"} topic: ${name}`}
           >
@@ -108,7 +114,10 @@ export function TopicPicker({
             <Button
               variant="glass"
               disabled={isPending}
-              onClick={() => setIsOpen(false)}
+              onClick={() => {
+                setWasOpen(true);
+                setIsOpen(false);
+              }}
             >
               Cancel
             </Button>

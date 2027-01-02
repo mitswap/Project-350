@@ -36,6 +36,10 @@ Google refused our project the same day: "The Gemini API free tier is not availa
 this project". The app therefore runs on Groq alone, with room for about 90 readings of
 each kind a day. Groq had no embedding model in its list, which matters for Phase 5.
 
+Matching questions to topics uses `AI_MODEL_FALLBACK` too: one request for up to 25
+questions, and at most 20 requests a day for each user. So one user can take up to 40 of the
+about 90 requests a day of that model (20 readings, 20 matchings).
+
 ## NOT VERIFIED: needs the owner's accounts
 
 - **Gemini requests per day.** Google no longer publishes free-tier numbers for

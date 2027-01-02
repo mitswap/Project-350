@@ -66,8 +66,8 @@ export async function loadSubject(
       client
         .from("extracted_questions")
         .select(
-          `id, paper_id, number, body, type, marks, matched_syllabus_id, outside_syllabus,
-          papers!inner(subject_id), question_topics(topic_id, confidence, confirmed, topics(title))`,
+          `id, paper_id, number, body, type, marks, matched_syllabus_id, outside_syllabus, chosen_topic,
+          papers!inner(subject_id), question_topics(topic_id, confidence, confirmed)`,
         )
         .eq("owner_id", userId)
         .eq("papers.subject_id", subjectId)
@@ -125,10 +125,10 @@ export async function loadSubject(
         marks: row.marks,
         syllabusId: row.matched_syllabus_id,
         outside: row.outside_syllabus,
+        chosenTitle: row.chosen_topic,
         match: match
           ? {
               topicId: match.topic_id,
-              title: match.topics?.title ?? "",
               confidence: match.confidence,
               confirmed: match.confirmed,
             }

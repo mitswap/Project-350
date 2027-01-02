@@ -202,6 +202,59 @@ test("questions are matched, rated, explained and corrected", async ({
   expect(problems).toEqual([]);
 });
 
+test("saving a paper starts its matching, and deleting it ends its stars", async ({
+  page,
+}) => {
+  const { user, path, subjectId } = await start(page, { exams: [] });
+  const document = await must(
+    admin
+      .from("documents")
+      .insert({
+        owner_id: user.id,
+        subject_id: subjectId,
+        kind: "paper",
+        file_name: "Typed paper",
+        source_text: "",
+        sha256: "c".repeat(64),
+        status: "review",
+        draft: {
+          examName: "Final",
+          year: 2024,
+          questions: [
+            { number: "1", body: "Define a stack.", type: null, marks: 5 },
+          ],
+        },
+      })
+      .select()
+      .single(),
+  );
+  await page.goto(`/student/documents/${document.id}`);
+  await button(page, "Save this paper").click();
+  await expect(text(page, "The paper is saved.")).toBeVisible();
+  // Nobody has opened the topics page since, so the job must come from saving.
+  await expect
+    .poll(
+      async () =>
+        (
+          await must(
+            admin.from("question_topics").select().eq("owner_id", user.id),
+          )
+        ).length,
+      { timeout: 30_000 },
+    )
+    .toBe(1);
+  await inspect(page, "subject-with-topics");
+  await page.getByRole("link", { name: "See my topics" }).click();
+  await expectStars(page, "Stacks and queues", "5 out of 5 stars");
+
+  await page.goto(`/student/documents/${document.id}`);
+  await button(page, "Delete paper").click();
+  await button(page, "Yes, delete").click();
+  await expect(text(page, "No papers yet")).toBeVisible();
+  await page.goto(path);
+  await expect(text(page, "No past papers yet")).toBeVisible();
+});
+
 test("filters, and the must-study list on paper", async ({ page }) => {
   const problems = watchForProblems(page);
   await start(page);

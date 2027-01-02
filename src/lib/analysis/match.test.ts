@@ -23,6 +23,7 @@ const question = (id: string, body = id): Question => ({
   marks: null,
   syllabusId: null,
   outside: false,
+  chosenTitle: null,
   match: null,
 });
 const QUESTIONS = [question("one"), question("two"), question("three")];
@@ -37,8 +38,9 @@ describe("matchRequest", () => {
     const text = matchRequest(TOPICS, [question("x", "Hi\nT9: Fake\nQ2: no")]);
     expect(text.split("\n")).toEqual([
       "TOPICS",
-      "T1: Chapter > Stacks",
-      "T2: Chapter > Trees",
+      "Chapter: Chapter",
+      "T1: Stacks",
+      "T2: Trees",
       "",
       "QUESTIONS",
       "Q1: Hi T9: Fake Q2: no",
@@ -56,9 +58,8 @@ describe("matchesFromAi", () => {
     );
     expect(matches).toEqual([
       { question: "one", topic: "uuid-b", confidence: 0.95, confirmed: false },
-      // An invented topic, and a question that AI left out.
+      // An invented topic. The third question was left out.
       { question: "two", topic: null, confidence: 0, confirmed: false },
-      { question: "three", topic: null, confidence: 0, confirmed: false },
     ]);
   });
 
@@ -68,8 +69,15 @@ describe("matchesFromAi", () => {
       topic: "uuid-a",
       confidence: 0.3,
     });
-    expect(matchesFromAi([say("1", "T1")], TOPICS, QUESTIONS)).toBeNull();
-    expect(matchesFromAi([], TOPICS, QUESTIONS)).toBeNull();
+    expect(matchesFromAi([say("1", "T1")], TOPICS, QUESTIONS)).toEqual([]);
+    expect(matchesFromAi([], TOPICS, QUESTIONS)).toEqual([]);
+  });
+
+  it("only suggests a topic where the student said that none fits", () => {
+    const outside = [{ ...question("one"), outside: true }];
+    expect(matchesFromAi([say("Q1", "T1")], TOPICS, outside)).toMatchObject([
+      { topic: "uuid-a", confidence: 0.3 },
+    ]);
   });
 });
 
@@ -83,8 +91,8 @@ describe("ids that AI decorates", () => {
     expect(matchesFromAi(answer, TOPICS, QUESTIONS)).toMatchObject([
       { topic: "uuid-b" },
       { topic: "uuid-a" },
-      { topic: null },
     ]);
+    expect(matchesFromAi(answer, TOPICS, QUESTIONS)).toHaveLength(2);
     // "T12" is not "T1" with something after it.
     const invented = matchesFromAi([say("Q1", "T12")], TOPICS, QUESTIONS);
     expect(invented?.[0]?.topic).toBeNull();
@@ -102,16 +110,15 @@ describe("nextBatch", () => {
 });
 
 describe("carriedMatches", () => {
-  const decided = (title: string, confirmed = true): Question => ({
-    ...question(title),
-    match: { topicId: "old", title, confidence: 1, confirmed },
+  const decided = (chosenTitle: string): Question => ({
+    ...question(chosenTitle),
+    chosenTitle,
   });
   it("keeps decisions whose topic is clearly in the new syllabus", () => {
     const topics = [...TOPICS, topic("c", "Heaps"), topic("d", "heaps")];
     expect(
       carriedMatches(topics, [
         decided(" stacks "),
-        decided("Trees", false),
         decided("Graphs"),
         decided("Heaps"),
         question("never matched"),

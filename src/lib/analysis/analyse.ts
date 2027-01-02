@@ -1,5 +1,7 @@
 import { scoreTopics, type Stars } from "@/lib/topic-score";
 
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
 /** Turns saved questions and matches into ratings. Pure: no AI, no database. */
 
 export type Topic = {
@@ -25,9 +27,10 @@ export type Question = {
   syllabusId: string | null;
   /** The student said that no topic fits. */
   outside: boolean;
+  /** Title of the topic the student last chose, in any version of the syllabus. */
+  chosenTitle: string | null;
   match: {
     topicId: string;
-    title: string;
     confidence: number;
     confirmed: boolean;
   } | null;
@@ -76,7 +79,10 @@ export type Analysis = {
     /** Part of all marks, or of all questions if no marks are known. */
     share: number;
   }[];
+  /** Papers that ratings are made from. */
   paperCount: number;
+  /** Papers of which no question was compared yet. They would lower every rating. */
+  waitingPapers: number;
   /** Oldest first. Papers without a year come last, as null. */
   years: { year: number | null; papers: number }[];
   highestMarks: number;
@@ -114,8 +120,9 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string) {
 }
 
 /**
- * The same file cannot be added to a subject twice, but a photo and a PDF of one
- * exam can. Papers with the same year and the same questions count once.
+ * The same file cannot be added to a subject twice, but two files of one exam can.
+ * They count once if their year and all their questions are the same, ignoring case,
+ * spaces and punctuation. A scan that was read differently still counts twice.
  */
 export function withoutRepeats(data: SubjectData) {
   const questionsOf = groupBy(data.questions, ({ paperId }) => paperId);
@@ -189,10 +196,18 @@ export function analyse(data: SubjectData): Analysis {
     else toCheck.push(source);
   }
 
+  const pendingIn = groupBy(pending, ({ paperId }) => paperId);
+  const questionsIn = groupBy(questions, ({ paperId }) => paperId);
+  const compared = papers.filter(
+    ({ id }) =>
+      !pendingIn.has(id) ||
+      pendingIn.get(id)!.length < questionsIn.get(id)!.length,
+  );
+
   const all = [...counted].flatMap(([topicId, sources]) =>
     sources.map(({ paperId, marks }) => ({ topicId, paperId, marks })),
   );
-  const result = scoreTopics([...topicIds], papers, all);
+  const result = scoreTopics([...topicIds], compared, all);
   const scoreOf = new Map(result.topics.map((one) => [one.topicId, one]));
   const byYear = (a: Source, b: Source) => (b.year ?? 0) - (a.year ?? 0);
   const topics = data.topics.map((topic): RatedTopic => {
@@ -211,7 +226,9 @@ export function analyse(data: SubjectData): Analysis {
   const totalMarks = topics.reduce((sum, topic) => sum + topic.totalMarks, 0);
   const chapters = [...groupBy(topics, ({ chapterId }) => chapterId)].map(
     ([id, own]) => {
-      const marks = own.reduce((sum, topic) => sum + topic.totalMarks, 0);
+      const marks = round2(
+        own.reduce((sum, topic) => sum + topic.totalMarks, 0),
+      );
       const count = own.reduce((sum, { sources }) => sum + sources.length, 0);
       const [part, whole] = result.usesMarks
         ? [marks, totalMarks]
@@ -226,7 +243,7 @@ export function analyse(data: SubjectData): Analysis {
     },
   );
 
-  const years = [...groupBy(papers, ({ year }) => String(year)).values()]
+  const years = [...groupBy(compared, ({ year }) => String(year)).values()]
     .map((group) => ({ year: group[0]!.year, papers: group.length }))
     .sort((a, b) => (a.year ?? Infinity) - (b.year ?? Infinity));
 
@@ -234,6 +251,7 @@ export function analyse(data: SubjectData): Analysis {
     topics: topics.sort((a, b) => b.score - a.score),
     chapters,
     paperCount: result.paperCount,
+    waitingPapers: papers.length - compared.length,
     years,
     highestMarks: Math.max(0, ...topics.map((topic) => topic.totalMarks)),
     usesMarks: result.usesMarks,

@@ -64,7 +64,20 @@ erDiagram
   a student works with the teacher's topics. `question_topics` checks that the
   student can see the topic. Tasks, flashcards and questions only store its id,
   which reveals nothing about it.
-- **Stars** (`topic_stats`) are written by the server only.
+- **Stars are not stored.** `analyse()` (`src/lib/analysis/analyse.ts`) computes them from
+  the saved questions whenever they are shown, so they cannot be out of date. The table
+  `topic_stats` is unused since Phase 4. It is empty in production, and can be dropped
+  when the owner agrees.
+- **Matching** (`src/lib/analysis/match.ts`): each question stores the syllabus it was last
+  compared with (`matched_syllabus_id`). If that is not the one in use, the question
+  waits. `claim_matching()` lets one worker at a time work on a subject, for 330 seconds.
+  `save_matches()` saves a batch and skips what was answered in the meantime, so a slow
+  job cannot undo a correction. `set_question_topic()` is the student's correction.
+- **The student's decisions** outlive the syllabus: `chosen_topic` keeps the title, and a
+  topic with the same title in another version gets the question back. After "not in the
+  syllabus", AI can only suggest a topic in a new version, never count it.
+- `matched_syllabus_id` names no owner, like the topic ids: in Phase 7 a student's
+  questions are compared with a teacher's syllabus.
 - **The role** is set by `complete_onboarding()`, once. There is no update grant
   on it. Server code reads it from `profiles`, never from the login token.
 - **Answers** are in `exam_answer_keys`. A student can read exam questions only

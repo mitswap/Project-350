@@ -36,9 +36,8 @@ const question = (
   marks: null,
   syllabusId: S,
   outside: false,
-  match: topicId
-    ? { topicId, title: topicId, confidence: 0.95, confirmed: false }
-    : null,
+  chosenTitle: null,
+  match: topicId ? { topicId, confidence: 0.95, confirmed: false } : null,
   ...more,
 });
 const paper = (id: string, year: number | null = null) => ({
@@ -99,7 +98,7 @@ describe("the required fixture, from saved rows to stars", () => {
 });
 
 describe("which questions count", () => {
-  const guess = { topicId: "A", title: "A", confidence: 0.3, confirmed: false };
+  const guess = { topicId: "A", confidence: 0.3, confirmed: false };
 
   it("a guess counts only after it is confirmed", () => {
     const data = withQuestions(question("p2024", "A", { match: guess }));
@@ -122,6 +121,29 @@ describe("which questions count", () => {
     };
     expect(topicOf(after, "E").stars).toBe(0);
     expect(topicOf(after, "G")).toMatchObject({ score: 0.22, stars: 2 });
+  });
+
+  it("a paper that waits for matching does not lower any rating", () => {
+    const data = fixture(false);
+    const before = topicOf(data, "B").score;
+    data.papers.push(paper("new", 2025));
+    data.questions.push(
+      question("new", "B", { id: "n1", syllabusId: null }),
+      question("new", "B", { id: "n2", syllabusId: null }),
+    );
+    expect(topicOf(data, "B").score).toBe(before);
+    expect(analyse(data)).toMatchObject({ paperCount: 5, waitingPapers: 1 });
+    data.questions.at(-1)!.syllabusId = S;
+    expect(analyse(data)).toMatchObject({ paperCount: 6, waitingPapers: 0 });
+  });
+
+  it("adds decimal marks without computer dust", () => {
+    const data = withQuestions(
+      question("p2023", "A", { marks: 1.1 }),
+      question("p2024", "A", { marks: 2.2 }),
+    );
+    expect(topicOf(data, "A").totalMarks).toBe(3.3);
+    expect(analyse(data).chapters[0]?.marks).toBe(3.3);
   });
 
   it("keeps waiting, unmatched and outside questions apart", () => {
@@ -176,7 +198,12 @@ describe("edge cases", () => {
       ],
     };
     const result = analyse(data);
-    expect(result).toMatchObject({ paperCount: 3, repeated: [] });
+    // "1. Define" and "define" differ. The photo is not compared yet.
+    expect(result).toMatchObject({
+      paperCount: 2,
+      waitingPapers: 1,
+      repeated: [],
+    });
     data.questions[0]!.body = "Define a stack!";
     expect(analyse(data)).toMatchObject({
       paperCount: 2,
