@@ -2,6 +2,17 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 30. The quota test blamed the quota for a slow database (Phase 5, test fixed)
+
+- **Symptom:** in one verify run, 4 of 8 parallel requests seemed to pass a limit of 2, and a
+  matching test needed more than 30 seconds.
+- **Cause:** the limit held: the table had exactly the 5 allowed rows. Two requests had
+  returned an error, and the test counted every answer without a refusal as "allowed". The
+  suite took 121 seconds instead of about 45. Why the hosted database was slow is not known; a
+  browser run had been stopped just before.
+- **Fix:** the test names errors. The app already stops when this request fails.
+- **Test:** `ai.test.ts`: "holds both limits when many requests arrive together".
+
 ## 29. The tutor forgot the chat after a long answer (Phase 5, fixed)
 
 - **Symptom:** found in review. After a usual Bangla answer, "Give another example" was sent

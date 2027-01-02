@@ -172,7 +172,10 @@ it("holds both limits when many requests arrive together", async () => {
     });
   const refusals = async (calls: ReturnType<typeof claim>[]) =>
     (await Promise.all(calls))
-      .map(({ data }) => data?.refusal ?? "allowed")
+      .map(({ data, error }) =>
+        // A request that failed was not allowed.
+        error ? `error: ${error.message}` : (data.refusal ?? "allowed"),
+      )
       .sort();
 
   const model = `test-${randomUUID()}`;
