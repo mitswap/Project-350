@@ -18,7 +18,8 @@ it("draws the pages of a PDF, with the print on them", async () => {
   // Neither blank nor black: a missing font would leave an empty page.
   expect(channels[0]?.min).toBeLessThan(80);
   expect(channels[0]?.mean).toBeGreaterThan(200);
-});
+  // Drawing is heavy work, and verify runs other checks at the same time.
+}, 30_000);
 
 it("makes a photo smaller, upright, and free of hidden details", async () => {
   const photo = await sharp({

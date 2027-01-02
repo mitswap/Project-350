@@ -73,6 +73,24 @@ describe("matchesFromAi", () => {
   });
 });
 
+describe("ids that AI decorates", () => {
+  it("reads an id with its text, as real models return it", () => {
+    const answer = [
+      say("Q1: Define a stack.", "T2: Chapter > Trees"),
+      say(" Q2 ", "T1"),
+      say("Q33: no such question", "T1"),
+    ];
+    expect(matchesFromAi(answer, TOPICS, QUESTIONS)).toMatchObject([
+      { topic: "uuid-b" },
+      { topic: "uuid-a" },
+      { topic: null },
+    ]);
+    // "T12" is not "T1" with something after it.
+    const invented = matchesFromAi([say("Q1", "T12")], TOPICS, QUESTIONS);
+    expect(invented?.[0]?.topic).toBeNull();
+  });
+});
+
 describe("nextBatch", () => {
   it("limits questions and characters, but always takes one", () => {
     const many = Array.from({ length: 60 }, (_, i) => question(String(i)));

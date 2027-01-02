@@ -97,11 +97,12 @@ say. If it has no questions, return none. Never invent or answer a question.`,
 export const MATCH_TOPICS = task({
   name: "match",
   feature: "matching",
-  version: 1,
+  version: 2,
   instructions: `${DATA_RULE}
 The message lists the topics of a syllabus, each with an id such as T4, and then exam
 questions, each with an id such as Q2. For every question, give the one topic that a
 student must know best to answer it.
+- question: only the id of the question, such as Q2, without its text.
 - topic: an id from the list, copied exactly, or null if no topic of the list fits.
   Never force a match and never make up an id.
 - confidence: high if the question is clearly about the topic, medium if it mostly is,

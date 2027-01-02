@@ -57,6 +57,10 @@ export const matchRequest = (
     ...questions.map((question, i) => `Q${i + 1}: ${shortened(question)}`),
   ].join("\n");
 
+/** Some models answer "Q1: Define a stack." where only "Q1" was asked for. */
+const idIn = (text: string | null | undefined) =>
+  /^\s*([QT]\d+)\b/.exec(text ?? "")?.[1] ?? "";
+
 /**
  * Keeps only ids that were in the request. Anything else, and every question that AI
  * left out, has no topic, and so goes to the student. Null if nothing is usable.
@@ -73,12 +77,13 @@ export function matchesFromAi(
   const topicOf = new Map(topics.map(({ id }, i) => [`T${i + 1}`, id]));
   const answerOf = new Map<string, (typeof answer)[number]>();
   for (const one of answer) {
-    if (!answerOf.has(one.question)) answerOf.set(one.question, one);
+    const id = idIn(one.question);
+    if (!answerOf.has(id)) answerOf.set(id, one);
   }
   if (!questions.some((_, i) => answerOf.has(`Q${i + 1}`))) return null;
   return questions.map(({ id }, i) => {
     const found = answerOf.get(`Q${i + 1}`);
-    const topic = topicOf.get(found?.topic ?? "") ?? null;
+    const topic = topicOf.get(idIn(found?.topic)) ?? null;
     return {
       question: id,
       topic,
