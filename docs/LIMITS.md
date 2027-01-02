@@ -40,6 +40,17 @@ Matching questions to topics uses `AI_MODEL_FALLBACK` too: one request for up to
 questions, and at most 20 requests a day for each user. So one user can take up to 40 of the
 about 90 requests a day of that model (20 readings, 20 matchings).
 
+The tutor sends about 1000 to 5000 tokens for each question and allows 1500 for the answer,
+so Groq accepts one to three questions a minute for each model, for the whole app. It tries
+`AI_MODEL_FALLBACK` first and then `AI_MODEL_VISION`, and then says that AI is busy. Each
+user has 25 requests a day. The tutor stops using a model after 60 requests in a day, so that
+30 are left for reading and matching papers.
+
+Embeddings need Google, which has no free tier for this project, so production searches by
+words only. The code for embeddings is tested with mock vectors, never with real ones. A
+question in one language does not find a file in another, unless the subject is small (up to
+6 chunks, which are all sent).
+
 ## NOT VERIFIED: needs the owner's accounts
 
 - **Gemini requests per day.** Google no longer publishes free-tier numbers for

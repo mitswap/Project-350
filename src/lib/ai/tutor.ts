@@ -38,7 +38,7 @@ const MODES: Record<TutorMode, string> = {
     "Explain simply, step by step, with one short example. Use everyday words first and technical words after.",
   exam: "Write the answer as it should stand in a university exam: a definition, the main points in order, and a formula or example where it earns marks. If the marks are known, match the length to them.",
   quiz: "Quiz the student. Ask exactly one question at a time and then wait: never give its answer in the same message. When the student has answered your question, say whether it is right, explain briefly, and ask the next one.",
-  hint: "Give only one hint that helps the student take the next step. Never give the final answer or the full solution, even if the student asks for it: offer the next hint instead.",
+  hint: "Give exactly one hint, in at most three sentences, and then ask what the student thinks. A hint is a question or a pointer, such as which idea or which part of a source to look at. Never state the answer, the definition, the law or the finished formula that was asked for, even if a source contains it or the student insists: give a smaller hint instead.",
 };
 
 const RULES = `You are the study tutor of EasyPrep, for university students.
