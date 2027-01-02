@@ -2,6 +2,24 @@
 
 Newest first: symptom, cause, fix, test.
 
+## 32. The live site got the new code before the new database (Phase 5, known)
+
+- **Symptom:** after the merge, chats showed an error page until CI had finished.
+- **Cause:** Vercel deploys a push to `main` at once. CI migrates production only after
+  all its tests.
+- **Until fixed:** merge a migration first and the code that needs it in a second pull
+  request, or expect errors on the new pages for the length of a CI run. Phase 9 should
+  make Vercel wait for CI.
+
+## 31. Some correct answers were shown without their source (Phase 5, fixed)
+
+- **Symptom:** on the live site, a Bangla answer from the student's notes was labelled
+  "General knowledge: no source from your material".
+- **Cause:** the model wrote `[সোর্স: S1]` and `[Source S1]`. Only `[S1]` was recognised.
+- **Fix:** accept the usual words for "source" and Bangla digits inside the brackets, and
+  ask for the id alone.
+- **Test:** `citations.test.ts`: "accepts the word that real models put before an id".
+
 ## 30. The quota test blamed the quota for a slow database (Phase 5, test fixed)
 
 - **Symptom:** in one verify run, 4 of 8 parallel requests seemed to pass a limit of 2, and a
