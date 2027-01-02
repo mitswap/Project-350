@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { forgetAnswers } from "@/lib/ai";
+import { matchSubject } from "@/lib/analysis/match";
 import { readForm, type FormState } from "@/lib/account/schemas";
 import { requireRole } from "@/lib/auth/viewer";
 import { adminClient } from "@/lib/supabase/admin";
@@ -457,6 +458,8 @@ export async function finishReview(
     console.error("Saving a review failed:", error?.message);
     return { message: FAILED };
   }
+  // New papers and new syllabi both need matching, which goes on after the response.
+  after(() => matchSubject(adminClient(), userId, subjectId));
   redirect(`/student/subjects/${subjectId}?saved=${document.kind}`);
 }
 
